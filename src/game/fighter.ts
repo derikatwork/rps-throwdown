@@ -28,6 +28,10 @@ export type Fighter = Readonly<{
   palette: Palette;
   special: Readonly<{ label: string; kind: SpecialKind; color: string }>;
   finisher: Readonly<{ label: string; durationMs: number }>;
+  /**
+   * Shown to the player ("Win 3 matches in a row"). This browser copy is for display only:
+   * unlocks are granted by the server's own copy of the rules, never from this field.
+   */
   unlock: UnlockRule;
   /** How the CPU throws when it plays this fighter: a key of PERSONALITIES in bots.ts. */
   personality: PersonalityStyle;

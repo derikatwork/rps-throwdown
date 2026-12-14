@@ -74,9 +74,11 @@ src/
   App.tsx        shows the rig lab until the screens arrive
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
+docs/reviews/          QA and red-team review for each milestone
+.github/workflows/     CI: typecheck, tests and build on every pull request
 ```
 
-Fonts (Anton for display, Space Mono for the HUD) are self-hosted through Fontsource, so the build makes no third-party requests.
+Fonts (Anton for display, Space Mono for the HUD) are self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles, fonts and connections. The dev server leaves it out, because hot reloading needs inline scripts.
 
 ## How the spec was read
 
@@ -84,7 +86,7 @@ Where SPEC.md left room for interpretation, the engine does the following. Each 
 
 - **Master's 35% counter rate** is measured over rounds where Master had a confident read. The spec's own pseudocode applies the 15% random floor first, so across *all* rounds Master counters about 10–13% of the time, which is also within the 35% cap.
 - **"A repeat player loses to Veteran and Master more than 60% of the time"** is averaged over every bot personality and all three moves. Master sits at about 69%. Veteran sits at about 60.2%, just over the line, so its test runs on 150,000 simulated matches. Some single pairings fall below 60%: for example, a player who always throws guard, against a striker personality, loses about 48% of the time.
-- **After a tie**, 70% of the time the bot rules out its previous move. This applies to its own picks, not to a deliberate counter. It repeats its last move about 10% of the time after a tie, against about 33% otherwise.
+- **After a tie**, the bot switches away from its previous move 70% of the time and repeats it 30% of the time. When it switches, it picks between the other two moves by personality weight. A deliberate counter is left alone. The first version repeated only about 10% of the time, and that turned out to be exploitable: see [the milestone 2 review](docs/reviews/milestone-2.md), finding R1.
 - **`Opponent.chooseMove`** may return a move or a Promise of one, so a networked opponent can be awaited by the same arena code. Bots answer synchronously.
 - **The pattern model** counts transitions over the whole current match and frequency over the last `window` throws. When only one signal has enough data, it is used on its own. If two moves tie for most likely, the one the player threw most recently is predicted.
 - **Personality weightings** are defined by fighting style (`striker`, `structure`, `grappler`, `evasive`, `pressure`). Each fighter record names its style in a `personality` field, which the spec's `Fighter` type doesn't have. The engine never names a fighter.
