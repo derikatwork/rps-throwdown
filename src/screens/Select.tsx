@@ -1,4 +1,6 @@
-// Fighter select. Milestone 8 adds locked fighters as silhouettes with their unlock condition.
+// Fighter select: all eight fighters on their home stages. Until accounts arrive
+// (milestones 7 and 8), every fighter is open; then locked ones become silhouettes with
+// their unlock condition.
 import { ROSTER } from '../fighters';
 import { PixelFighter } from '../pixel/PixelArt';
 import { StageBox } from './StageBox';

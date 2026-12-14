@@ -1,6 +1,7 @@
 // Milestone 3's check: a complete best-of-five is playable start to finish, on desktop
-// and on a phone. Most tests drive a fake clock so a match takes seconds, not a minute;
-// one plays at real speed to prove the real timers line up.
+// and on a phone; milestone 4's: all eight fighters are there to play. Most tests drive
+// a fake clock so a match takes seconds, not a minute; one plays at real speed to prove
+// the real timers line up.
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 const POSES = ['fist', 'palm', 'fingers'];
@@ -205,6 +206,28 @@ test.describe('a best-of-five', () => {
   });
 });
 
+// Milestone 4: the whole roster is on the select screen, and a new fighter fights on
+// their own home stage.
+test.describe('the roster', () => {
+  const NAMES = ['Rei Tamura', 'Nok Chaiyo', 'Ji-woo Han', 'Ana Beatriz Vilar', 'Mei Lin Fok', 'Dmitri Volkov', 'Ozeki Tetsuya', 'Ravi Menon'];
+
+  test('offers all eight fighters, and plays as one of the new six on their home stage', async ({ page, baseURL }, info) => {
+    const problems = await watch(page, baseURL!);
+    await page.clock.install();
+    await page.goto('/');
+    await press(page.getByRole('button', { name: 'Play' }), info);
+    await expect(page.locator('.fighter-card')).toHaveCount(NAMES.length);
+    for (const name of NAMES) await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+
+    await press(page.getByRole('button', { name: /Ravi Menon/ }), info);
+    await expect(page.locator('main.arena')).toBeVisible();
+    await expect(page.locator('.px-stage[data-stage="backwater-temple"]')).toHaveCount(1);
+    const played = await playMatch(page, info, 'pointer', true);
+    await expectFinished(page, played);
+    expect(problems).toEqual([]);
+  });
+});
+
 async function expectFits(page: Page, info: TestInfo) {
   await page.clock.install();
   await page.goto('/');
@@ -232,6 +255,11 @@ async function expectFits(page: Page, info: TestInfo) {
     expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
   }
   await expect(page.locator('.hud-name').first()).toBeInViewport({ ratio: 1 });
+  // Names fit the HUD whole: the full name, or on a narrow screen the short one.
+  for (const name of await page.locator('.hud-name').all()) {
+    const fit = await name.evaluate((el) => ({ text: (el as HTMLElement).innerText, over: el.scrollWidth - el.clientWidth }));
+    expect(fit.over, `${fit.text} is cut off`).toBeLessThanOrEqual(0);
+  }
 
   // Both fighters stand inside the stage frame, feet on the ground line, and are big
   // enough to read.

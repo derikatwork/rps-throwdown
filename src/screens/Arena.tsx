@@ -4,6 +4,7 @@
 // phase changes or the screen unmounts, so no stale timer can fire into a later phase.
 import { useEffect, useId, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { MAX_HEALTH, PICK_SECONDS, autoMove, matchResult, roundsLost, roundsWon, type MatchResult, type Opponent } from '../game/engine';
+import type { Fighter } from '../game/fighter';
 import { canPick, shownMoves, startRounds, step, type RoundState } from '../game/round';
 import { MOVES, MOVE_NAME, type Move, type Rng } from '../game/types';
 import { PUMP_TOTAL_MS, RIG, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
@@ -145,7 +146,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
         {player.fighter.name} versus {opponent.fighter.name}, CPU {opponentHandle}. Best of five.
       </h1>
       <header className="hud">
-        <HudSide side="left" name={player.fighter.name} tag="You" health={view.health.player} ready={state.pick !== null} phase={state.phase} />
+        <HudSide side="left" fighter={player.fighter} tag="You" health={view.health.player} ready={state.pick !== null} phase={state.phase} />
         <div className="hud-center">
           <p className="hud-round">{view.roundLabel}</p>
           <div
@@ -159,7 +160,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
         </div>
         <HudSide
           side="right"
-          name={opponent.fighter.name}
+          fighter={opponent.fighter}
           tag={`CPU · ${opponentHandle}`}
           health={view.health.opponent}
           ready={state.opponentReady}
@@ -249,11 +250,16 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
 
 /* --------------------------------------------------------------- the HUD */
 
-function HudSide(props: { side: 'left' | 'right'; name: string; tag: string; health: number; ready: boolean; phase: RoundState['phase'] }) {
-  const { side, name, tag, health, ready, phase } = props;
+function HudSide(props: { side: 'left' | 'right'; fighter: Fighter; tag: string; health: number; ready: boolean; phase: RoundState['phase'] }) {
+  const { side, fighter, tag, health, ready, phase } = props;
+  const name = fighter.name;
   return (
     <div className={`hud-side hud-side--${side}`}>
-      <p className="hud-name">{name}</p>
+      {/* CSS shows one of the two: the short name on narrow screens. */}
+      <p className="hud-name">
+        <span className="hud-name-full">{name}</span>
+        <span className="hud-name-short">{fighter.shortName}</span>
+      </p>
       <p className="hud-tag">
         {tag}
         {phase === 'picking' ? <span className="hud-ready">{ready ? 'Locked in' : 'Picking'}</span> : null}

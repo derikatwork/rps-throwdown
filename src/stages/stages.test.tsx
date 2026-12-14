@@ -76,10 +76,23 @@ describe('stage lookup', () => {
 });
 
 describe('stage motion', () => {
-  it('stops for reduced motion', () => {
-    const block = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(block.length).toBeGreaterThan(0);
-    expect(block).toMatch(/\.petal[^{]*\{[^}]*animation: none/);
-    expect(block).toMatch(/\.flood[^{]*\{[^}]*animation: none/);
+  // Every class stages.css animates, e.g. ".petal { animation: ... }".
+  const animated = [...css.matchAll(/^\.([a-z-]+) \{[^}]*animation: stage-/gm)].map((m) => m[1]);
+
+  it('holds still when paused and for reduced motion', () => {
+    expect(animated).toEqual(['petal', 'flood', 'surf', 'rain', 'neon', 'boat', 'mote', 'tassel', 'flame']);
+    const paused = css.match(/\.stage--paused :is\(([^)]*)\) \{ animation-play-state: paused; \}/)?.[1];
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)')).match(/\{\s*([^{}]*) \{ animation: none; \}/)?.[1];
+    for (const name of animated) {
+      expect(paused?.split(', ')).toContain(`.${name}`);
+      expect(reduced?.split(', ')).toContain(`.${name}`);
+    }
+  });
+
+  it.each(STAGES)('$name moves, and names each moving part for its pixel version', (stage) => {
+    const svg = renderToStaticMarkup(<stage.Art />);
+    const moving = [...svg.matchAll(/<[a-z]+ [^>]*class="([a-z-]+)"[^>]*>/g)].filter((m) => animated.includes(m[1]));
+    expect(moving.length).toBeGreaterThan(0);
+    for (const [tag, name] of moving) expect(tag).toContain(`data-px="${name}"`);
   });
 });

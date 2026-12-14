@@ -23,6 +23,8 @@ export type Palette = Readonly<{
 export type Fighter = Readonly<{
   id: string;
   name: string;
+  /** The name they go by, for where space is short: the HUD on a phone. Part of `name`. */
+  shortName: string;
   art: string;
   stageId: string;
   palette: Palette;

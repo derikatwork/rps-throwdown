@@ -31,9 +31,58 @@
   74% { opacity: 0.9; }
 }
 
+/* Beach at Sundown: the surf rolls in and out. */
+.surf { animation: stage-surf var(--dur, 6s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes stage-surf { to { transform: translate(-18px, 3px); } }
+
+/* Neon District: rain slides down one row of its pattern and repeats seamlessly; the
+   signs dip like the floodlights, too shallow to count as a flash (see pixel.css). */
+.rain { animation: stage-rain 0.35s linear infinite; }
+@keyframes stage-rain { to { transform: translate(-15px, 45px); } }
+.neon { animation: stage-neon var(--dur, 6s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes stage-neon {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.9; }
+  42% { opacity: 1; }
+  77% { opacity: 0.92; }
+  79% { opacity: 1; }
+}
+
+/* Harbour Loft: the junk boat crosses the window, clipped to it. */
+.boat { animation: stage-boat 70s linear infinite; }
+@keyframes stage-boat {
+  from { transform: translate(-198px, 0); }
+  to { transform: translate(240px, 0); }
+}
+
+/* Tatami Hall: dust motes drift down through the light and fade. */
+.mote { animation: stage-mote var(--dur, 22s) linear var(--delay, 0s) infinite; }
+@keyframes stage-mote {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(36px, 54px); opacity: 0; }
+}
+
+/* The Dohyo: the corner tassels sway from where they hang. */
+.tassel { transform-box: fill-box; transform-origin: 50% 0; animation: stage-tassel var(--dur, 4.5s) ease-in-out var(--delay, 0s) infinite alternate; }
+@keyframes stage-tassel {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+
+/* Backwater Temple: the lamp flames jump, with no change in brightness. */
+.flame { animation: stage-flame var(--dur, 2s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes stage-flame {
+  0%, 100% { transform: none; }
+  30% { transform: translate(0, -3px); }
+  55% { transform: none; }
+  70% { transform: translate(0, -3px); }
+  85% { transform: none; }
+}
+
 /* A paused stage (the finisher's time freeze, milestone 6) and reduced motion both hold still. */
-.stage--paused .petal,
-.stage--paused .flood { animation-play-state: paused; }
+.stage--paused :is(.petal, .flood, .surf, .rain, .neon, .boat, .mote, .tassel, .flame) { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) {
-  .petal, .flood { animation: none; }
+  .petal, .flood, .surf, .rain, .neon, .boat, .mote, .tassel, .flame { animation: none; }
 }

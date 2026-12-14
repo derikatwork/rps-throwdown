@@ -1,8 +1,21 @@
-/* Sprites at exactly 3 CSS pixels a sprite pixel, so every pixel is the same size. */
-.sheet { display: inline-grid; gap: 28px; padding: 28px 32px 32px; background: var(--ink); }
-.sheet-row h2 { font-size: 16px; font-weight: 400; text-transform: uppercase; text-shadow: var(--text-drop); }
-.sheet-row h2 span { margin-left: 12px; font-size: 10px; color: var(--bone-dim); }
-.sheet-row ul { list-style: none; display: flex; gap: 16px; margin-top: 14px; }
-.sheet-row li { display: grid; justify-items: center; gap: 10px; padding: 10px 6px 12px; background: var(--ink-2); border: 2px solid var(--ink-3); }
-.sheet-sprite { height: 270px; width: 186px; display: flex; justify-content: center; }
+/* Sprites at exactly 2 CSS pixels a sprite pixel, so every pixel is the same size. */
+.sheet { display: grid; width: max-content; grid-template-columns: auto auto; gap: 28px 40px; padding: 28px 32px 32px; background: var(--ink); }
+.sheet-row h2 { font-size: 14px; font-weight: 400; text-transform: uppercase; text-shadow: var(--text-drop); }
+.sheet-row h2 span { display: block; margin-top: 8px; font-size: 10px; color: var(--bone-dim); }
+.sheet-row ul { list-style: none; display: flex; gap: 12px; margin-top: 12px; }
+.sheet-row li { display: grid; justify-items: center; gap: 8px; padding: 8px 4px 10px; background: var(--ink-2); border: 2px solid var(--ink-3); }
+.sheet-sprite { height: 180px; width: 124px; display: flex; justify-content: center; }
 .sheet-row p { font-size: 12px; text-transform: uppercase; color: var(--signal); }
+
+.lineup { display: grid; width: max-content; gap: 16px; margin-top: 40px; padding: 24px 28px 28px; background: var(--ink); }
+.lineup ul { list-style: none; display: flex; gap: 12px; }
+.lineup li { display: grid; justify-items: center; gap: 8px; }
+.lineup ul + ul { padding-top: 16px; border-top: 2px solid var(--ink-3); }
+.lineup p { font-size: 10px; text-transform: uppercase; color: var(--signal); }
+
+/* Stages at 1 CSS pixel a stage pixel. */
+.stages { display: grid; width: max-content; grid-template-columns: repeat(4, 320px); gap: 20px 16px; margin-top: 40px; padding: 24px 28px 28px; background: var(--ink); }
+.stages figure { display: grid; gap: 10px; }
+.stages-art { width: 320px; height: 180px; border: 2px solid var(--ink-3); box-sizing: content-box; }
+.stages figcaption { font-size: 10px; text-transform: uppercase; color: var(--bone); }
+.stages figcaption span { margin-left: 8px; color: var(--signal); }
