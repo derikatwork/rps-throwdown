@@ -1,6 +1,6 @@
 # Plan: the server runs the rounds
 
-**Status:** proposed for milestone 7. Five decisions for you are listed at the end.
+**Status:** accepted for milestone 7 on Dec 14, 2026, with all five decisions at the end settled as recommended.
 **Fixes:** milestone 2 review [R2](../reviews/milestone-2.md) (forged match results) and milestone 3 review [R2](../reviews/milestone-3.md) (the bot's move readable in devtools).
 
 ## The idea in one paragraph
@@ -29,7 +29,7 @@ sequenceDiagram
 ```
 
 1. **Start.** The player picks a fighter. The browser calls `start` during the round-one intro, so its latency is hidden. The server:
-   - records any unfinished match as a forfeit (see decision D2);
+   - records any unfinished match as a forfeit (decision D2);
    - picks the opponent fighter, the tier from the account's match count (Master for the last locked fighter) and the handle;
    - decides the bot's first move;
    - returns the match id, the opponent, the handle and a **commitment** for throw 1.
@@ -59,7 +59,7 @@ sequenceDiagram
 
 ## Where the code runs
 
-**Recommended: a Supabase Edge Function that reuses `src/game` (D1).** Edge Functions run TypeScript on Deno. The bot, the engine and `resolve` are already pure TypeScript with no React, so the server can import the same files the browser does. There is one implementation of the bot, and the existing tests cover it wherever it runs. Deno needs explicit file extensions, so `src/game`'s imports gain `.ts`, which TypeScript allows with `allowImportingTsExtensions`.
+**Chosen: a Supabase Edge Function that reuses `src/game` (D1).** Edge Functions run TypeScript on Deno. The bot, the engine and `resolve` are already pure TypeScript with no React, so the server can import the same files the browser does. There is one implementation of the bot, and the existing tests cover it wherever it runs. Deno needs explicit file extensions, so `src/game`'s imports gain `.ts`, which TypeScript allows with `allowImportingTsExtensions`.
 
 The function computes the throw, then calls one Postgres function, `apply_throw`, that does every write in a single transaction:
 - It checks that the throw number is the next one.
@@ -71,7 +71,7 @@ A crash between two writes can't leave a half-recorded match.
 
 **On the server, every random draw comes from `crypto.getRandomValues`**, not the seeded mulberry32. Its 32-bit seed could in principle be worked out from a few observed moves, and the server never needs to replay a match from a seed: it stores the history.
 
-**Alternative: everything in Postgres.** Port the bot to PL/pgSQL. It avoids the Edge runtime, but it means two copies of the bot to keep in step, and the balance tests would have to be rewritten in pgTAP. Not recommended.
+**Alternative: everything in Postgres.** Port the bot to PL/pgSQL. It avoids the Edge runtime, but it means two copies of the bot to keep in step, and the balance tests would have to be rewritten in pgTAP. Not chosen.
 
 ## Client changes
 
@@ -92,7 +92,7 @@ A crash between two writes can't leave a half-recorded match.
 | Work out the bot's seed and predict it | Possible: the seed is in memory | Closed. There is no seed: the server draws from a cryptographic RNG. |
 | Send a throw for someone else's match | n/a | Closed. The function checks the signed-in user against the match's owner, and the match id is a random UUID. |
 | Retry a throw to get a better result | n/a | Closed. Throw *n* is accepted once. A retry with the same pick gets the same answer back, so a dropped response is safe. A retry with a different pick is refused. |
-| Quit when losing to protect a streak | Possible, though nothing is recorded yet | Closed if D2 is yes: an unfinished match counts as a forfeit. |
+| Quit when losing to protect a streak | Possible, though nothing is recorded yet | Closed (D2): an unfinished match counts as a forfeit. |
 | Script thousands of matches to grind unlocks | Unlimited | Limited (D5). One live match per account, plus a minimum gap between throws that the real client never hits, holds a script to roughly human pace. It still only wins about half its matches. |
 | Pick an easy opponent or tier | The browser chooses | Closed. The server chooses both. |
 | Play perfectly by knowing the algorithm (milestone 2 R7) | 59–67% wins against Veteran and Master | Unchanged and still accepted. This is reading the bot, not cheating. |
@@ -138,9 +138,11 @@ Nothing in milestones 4 to 6 needs to change for this. Specials and finishers re
 - **`finisher_landed`** is derived on the server as "won 3–0 with full health", because the finisher always fires on a perfect win. Skipping the animation doesn't change it.
 - **The pick timer** stays in the browser. Running out the clock can't help a cheater, because the bot's move is still hidden.
 
-## Decisions for you
+## Decisions
 
-| # | Question | Recommendation |
+All five recommendations were accepted on Dec 14, 2026.
+
+| # | Question | Decision |
 |---|---|---|
 | D1 | Where does the server logic run? | **An Edge Function that reuses `src/game`**, with one Postgres function for the writes. The alternative is porting the bot to PL/pgSQL. |
 | D2 | What happens to a match the player leaves unfinished? | **It counts as a loss** when they start another match, or after 15 minutes idle. Resume covers genuine disconnects. Without this, quitting when behind protects a win streak. |
