@@ -96,7 +96,8 @@ export function RigLab() {
       </section>
 
       <p className="lab-readout" aria-live="polite">
-        {MOVE_LABEL[move]} ({POSE_LABEL[pose]}) · Rei {STATE_LABEL[sides.left]} · Nok {STATE_LABEL[sides.right]}
+        {hidden ? 'Hands closed until the throw' : `${MOVE_LABEL[move]} (${POSE_LABEL[pose]})`} · Rei{' '}
+        {STATE_LABEL[sides.left]} · Nok {STATE_LABEL[sides.right]}
         {silhouette ? ' · silhouette' : ''}
       </p>
 

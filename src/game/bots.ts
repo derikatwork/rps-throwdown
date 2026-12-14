@@ -183,8 +183,25 @@ export type Decision = Readonly<{
   prediction: Prediction | null;
 }>;
 
-/** After a tie, how often the bot rules out repeating its own previous move. */
+/**
+ * After a tie, how often the bot switches away from its own previous move. The rest of the
+ * time it throws the same move again, so it repeats 30% of the time after a tie, which is
+ * what SPEC.md's "avoids repeating its own previous move 70% of the time" says.
+ *
+ * Switching any more often makes ties easy to exploit: when the bot repeated only 10% of the
+ * time, "after a tie on X, throw the move X beats" won two matches in three against every
+ * tier (docs/reviews/milestone-2.md, R1).
+ */
 export const TIE_SWITCH_RATE = 0.7;
+
+/**
+ * The bot's own pick when it isn't countering: weighted by personality, except straight
+ * after a tie, when it switches (by personality, between the other two moves) or repeats.
+ */
+function ownPick(personality: Personality, rng: Rng, afterTie: { on: Move; switches: boolean } | null): Move {
+  if (!afterTie) return weightedPick(personality, rng);
+  return afterTie.switches ? weightedPick(personality, rng, afterTie.on) : afterTie.on;
+}
 
 /** The full decision, including which layer made it. `chooseMove` returns just the move. */
 export function decideMove(ctx: BotContext): Decision {
@@ -193,11 +210,11 @@ export function decideMove(ctx: BotContext): Decision {
   // Human feel: after a tie, people usually switch. This applies to the bot's own
   // picks; a deliberate counter is left alone.
   const last = history[history.length - 1];
-  const avoid = last && last.outcome === 'tie' && rng() < TIE_SWITCH_RATE ? last.opponent : undefined;
+  const afterTie = last && last.outcome === 'tie' ? { on: last.opponent, switches: rng() < TIE_SWITCH_RATE } : null;
 
   // 1. Randomness floor: always some chance of an unreadable throw.
   if (rng() < tier.randomFloor) {
-    return Object.freeze({ move: weightedPick(personality, rng, avoid), branch: 'floor', prediction: null });
+    return Object.freeze({ move: ownPick(personality, rng, afterTie), branch: 'floor', prediction: null });
   }
 
   // 2. Pattern model.
@@ -209,7 +226,7 @@ export function decideMove(ctx: BotContext): Decision {
     return Object.freeze({ move: counterTo(prediction.move), branch: 'counter', prediction });
   }
 
-  return Object.freeze({ move: weightedPick(personality, rng, avoid), branch: 'personality', prediction });
+  return Object.freeze({ move: ownPick(personality, rng, afterTie), branch: 'personality', prediction });
 }
 
 export function chooseMove(ctx: BotContext): Move {

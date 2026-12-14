@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { PERSONALITIES, assertFairPersonality } from '../game/bots';
 import type { SpecialKind } from '../game/fighter';
-import { ROSTER, entryById } from './index';
+import { ROSTER, entryById, findEntry } from './index';
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const KINDS: readonly SpecialKind[] = ['shockwave', 'burst', 'arc', 'rapid', 'slam', 'ground', 'lunge'];
@@ -13,6 +13,11 @@ describe('roster', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(entryById(id).fighter.id).toBe(id);
     expect(() => entryById('nobody')).toThrow();
+  });
+
+  it('looks up ids from outside the code without throwing (review R6)', () => {
+    expect(findEntry('nok')?.fighter.name).toBe('Nok Chaiyo');
+    for (const bad of ['nobody', '', 'REI', 'rei ', '__proto__', 'constructor']) expect(findEntry(bad)).toBeUndefined();
   });
 
   it.each(ROSTER.map((e) => [e.fighter.id, e.fighter] as const))('%s has a valid record', (_id, f) => {

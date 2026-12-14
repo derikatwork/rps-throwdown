@@ -162,13 +162,16 @@ export type FighterArt = Readonly<{
 
 export type RosterEntry = Readonly<{ fighter: Fighter; art: FighterArt }>;
 
+/** What a silhouetted (locked) fighter is called for assistive tech, instead of its name. */
+export const LOCKED_LABEL = 'Locked fighter';
+
 export type FighterRigProps = Readonly<{
   entry: RosterEntry;
   pose?: HandPose;
   state?: ArmState;
   /** Which side of the screen. The right-hand fighter is mirrored to face left. */
   side?: 'left' | 'right';
-  /** Draw in solid black, as for locked fighters. */
+  /** Draw in solid black, as for locked fighters. A silhouette never announces its name. */
   silhouette?: boolean;
   /** Accessible name. Omit when the fighter is decorative or named nearby. */
   label?: string;
@@ -188,6 +191,8 @@ export function FighterRig({
   const t = tonesFor(entry.fighter.palette);
   const { wrist } = RIG;
   const classes = ['fig', silhouette ? 'fig--silhouette' : '', className ?? ''].filter(Boolean).join(' ');
+  // Locked fighters keep their name hidden from screen readers too (review Q1).
+  const name = label && silhouette ? LOCKED_LABEL : label;
   const timing = { '--pump-ms': `${RIG.pump.ms}ms`, '--pump-count': RIG.pump.count } as CSSProperties;
   return (
     <div
@@ -202,7 +207,7 @@ export function FighterRig({
         className="fig-svg"
         viewBox={`0 0 ${RIG.width} ${RIG.height}`}
         xmlns="http://www.w3.org/2000/svg"
-        {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true, focusable: false })}
+        {...(name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true, focusable: false })}
       >
         <g className="fig-body">
           {entry.art.body(t)}

@@ -12,6 +12,7 @@ import {
   ARM_STATES,
   FighterRig,
   HAND_POSES,
+  LOCKED_LABEL,
   PUMP_TOTAL_MS,
   RIG,
   allowedColours,
@@ -152,6 +153,13 @@ describe('FighterRig', () => {
 
   it('draws locked fighters as silhouettes', () => {
     expect(html(<FighterRig entry={entry} silhouette />)).toMatch(/class="fig fig--silhouette"/);
+  });
+
+  it('never announces a locked fighter by name (review Q1)', () => {
+    const locked = html(<FighterRig entry={entry} silhouette label="Rei Tamura" />);
+    expect(locked).toContain(`aria-label="${LOCKED_LABEL}"`);
+    expect(locked).not.toContain('Rei Tamura');
+    expect(html(<FighterRig entry={entry} silhouette />)).toMatch(/aria-hidden="true"/);
   });
 
   it('passes the pump timing to CSS', () => {

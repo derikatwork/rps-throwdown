@@ -38,6 +38,7 @@
   order: -1;
   margin-bottom: 6px;
   font-family: var(--font-hud);
+  font-weight: 700;
   font-size: clamp(10px, 2.6vw, 13px);
   color: var(--bone-dim);
   text-align: center;
@@ -54,6 +55,7 @@
 
 .lab-readout {
   font-family: var(--font-hud);
+  font-weight: 700;
   font-size: clamp(11px, 2.8vw, 14px);
   color: var(--signal);
   text-align: center;

@@ -18,7 +18,7 @@ import {
   type Tier,
 } from './bots';
 import { createMatch, isPerfect, playExchange, playRound, simulateMatch, type MatchState, type SyncOpponent } from './engine';
-import { counterTo, resolve } from './resolve';
+import { BEATS, counterTo, resolve } from './resolve';
 import { pickOne, seededRng } from './rng';
 import { MOVES, type Exchange, type Move, type Rng } from './types';
 
@@ -160,20 +160,41 @@ describe('decisions', () => {
     for (let i = 0; i < 2000; i++) expect(decideMove(buildBotContext(TIERS.novice, history, PERSONALITIES.striker, rng)).branch).toBe('floor');
   });
 
-  it('after a tie, usually switches away from its own previous move', () => {
-    const repeatRate = (history: Exchange[]) => {
+  it('after a tie, switches away from its own previous move 70% of the time', () => {
+    const rates = (history: Exchange[]) => {
       const rng = seededRng(12);
-      let same = 0;
+      const n = { strike: 0, guard: 0, grapple: 0 };
       const N = 20000;
-      for (let i = 0; i < N; i++) if (decideMove(buildBotContext(TIERS.novice, history, PERSONALITIES.evasive, rng)).move === 'guard') same++;
-      return same / N;
+      for (let i = 0; i < N; i++) n[decideMove(buildBotContext(TIERS.novice, history, PERSONALITIES.evasive, rng)).move]++;
+      return { strike: n.strike / N, guard: n.guard / N, grapple: n.grapple / N };
     };
-    const afterTie = repeatRate(historyOf(['guard'], ['guard'])); // bot threw guard, tied
-    const afterLoss = repeatRate(historyOf(['grapple'], ['guard'])); // bot threw guard, lost
-    // 70% of the time guard is ruled out; otherwise it's picked at its 34% weight: about 10%.
-    expect(afterTie).toBeGreaterThan(0.08);
-    expect(afterTie).toBeLessThan(0.12);
-    expect(afterLoss).toBeCloseTo(0.34, 1);
+    const afterTie = rates(historyOf(['guard'], ['guard'])); // bot threw guard, tied
+    const afterLoss = rates(historyOf(['grapple'], ['guard'])); // bot threw guard, lost
+    // Repeats 30%; the other 70% splits by the evasive weights (33 / 33).
+    expect(afterTie.guard).toBeCloseTo(0.3, 1.5);
+    expect(afterTie.strike).toBeCloseTo(0.35, 1.5);
+    expect(afterTie.grapple).toBeCloseTo(0.35, 1.5);
+    expect(afterLoss.guard).toBeCloseTo(0.34, 1.5);
+  });
+
+  it('cannot be farmed after ties (review R1)', () => {
+    // Exploit: after a tie on X, throw the move X beats; otherwise throw at random.
+    // Before the fix this won about two matches in three against every tier.
+    const N = 3000;
+    for (const tier of Object.values(TIERS)) {
+      const rng = seededRng(77);
+      const player = seededRng(78);
+      let wins = 0;
+      for (let i = 0; i < N; i++) {
+        const bot = createBot({ tier, personality: PERSONALITIES.evasive, rng });
+        const end = simulateMatch(bot, (h) => {
+          const last = h[h.length - 1];
+          return last?.outcome === 'tie' ? BEATS[last.opponent] : pickOne(player, MOVES);
+        });
+        if (end.status === 'won') wins++;
+      }
+      expect(wins / N, tier.name).toBeLessThan(0.56);
+    }
   });
 
   it('does not rubber-band: the score does not change what the bot throws', () => {

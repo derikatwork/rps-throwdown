@@ -33,6 +33,7 @@ button { font: inherit; color: inherit; }
 
 .eyebrow {
   font-family: var(--font-hud);
+  font-weight: 700; /* the only Space Mono weight that ships */
   font-size: clamp(10px, 2.4vw, 12px);
   letter-spacing: 0.34em;
   text-transform: uppercase;
