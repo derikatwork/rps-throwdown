@@ -4,40 +4,64 @@ body {
   background: var(--ink);
   color: var(--bone);
   font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
+  font-size: 12px;
+  line-height: 1.6;
+  /* The pixel font has no curves to smooth; smoothing only blurs it. */
+  -webkit-font-smoothing: none;
+  font-smooth: never;
   -webkit-tap-highlight-color: transparent;
 }
 button { font: inherit; color: inherit; }
 
+/* A bevelled 16-bit button: light top-left edge, dark bottom-right edge, hard shadow. */
 .btn {
   font-family: var(--font-display);
-  letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: clamp(15px, 3.6vw, 22px);
+  font-size: 12px;
+  line-height: 1.2;
   min-height: var(--touch);
-  padding: 0.6em 1.4em;
+  padding: 0.9em 1.6em;
   background: var(--bone);
   color: var(--ink);
   border: var(--edge);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  border-radius: 0;
+  box-shadow:
+    inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--bone-shade),
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--bone-light),
+    var(--drop);
   cursor: pointer;
-  transition: transform var(--t-fast) ease, box-shadow var(--t-fast) ease, background var(--t-med);
 }
-.btn:not([disabled]):active { transform: translateY(5px); box-shadow: var(--shadow-pressed); }
-.btn[disabled] { opacity: 0.45; cursor: default; box-shadow: none; }
-.btn:focus-visible { outline: 3px solid var(--cool); outline-offset: 3px; }
+.btn:not([disabled]):active {
+  translate: calc(var(--px) * 2) calc(var(--px) * 2);
+  box-shadow:
+    inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--bone-shade),
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--bone-light);
+}
+.btn[disabled] { opacity: 0.5; cursor: default; box-shadow: none; }
+.btn:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
 @media (hover: hover) {
-  .btn:not([disabled]):hover { background: var(--signal); }
+  .btn:not([disabled]):hover {
+    background: var(--signal);
+    box-shadow:
+      inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--signal-shade),
+      inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--signal-light),
+      var(--drop);
+  }
+}
+@media (min-width: 700px) and (min-height: 520px) {
+  .btn { font-size: 16px; }
 }
 
 .eyebrow {
   font-family: var(--font-hud);
-  font-weight: 700; /* the only Space Mono weight that ships */
-  font-size: clamp(10px, 2.4vw, 12px);
-  letter-spacing: 0.34em;
+  font-size: 8px;
+  line-height: 1.8;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--bone-dim);
+}
+@media (min-width: 700px) and (min-height: 520px) {
+  .eyebrow { font-size: 12px; }
 }
 
 .sr-only {

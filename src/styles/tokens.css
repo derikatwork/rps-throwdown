@@ -1,32 +1,50 @@
-/* Design tokens: one dark base, bone-white chrome, amber signal, hot red for damage. */
+/* Design tokens: one dark base, bone-white chrome, amber signal, hot red for damage.
+   The look is 16-bit: a pixel font, hard pixel borders and drop shadows, no rounding. */
 :root {
   /* surfaces */
   --ink: #14101f;
   --ink-2: #221a33;
   --ink-3: #2e2445;
+  --black: #07060b;
 
   /* chrome */
   --bone: #f2ebdc;
   --bone-dim: #c9bfa9;
+  --bone-shade: #b9b0c6;  /* bevel shadow on bone buttons */
+  --bone-light: #ffffff;  /* bevel highlight on bone buttons */
 
   /* signals */
-  --signal: #ffc93c;   /* amber: selection, wins, highlights */
-  --danger: #ff3355;   /* hot red: damage, losses */
-  --cool: #37e2d5;     /* focus rings, timers */
+  --signal: #ffc93c;        /* amber: selection, wins, highlights */
+  --signal-light: #ffe680;
+  --signal-shade: #c98a12;
+  --danger: #ff3355;        /* hot red: damage, losses */
+  --danger-shade: #b3163a;
+  --cool: #37e2d5;          /* focus rings */
 
-  /* type */
-  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;  /* heavy condensed: logos, names, callouts */
-  --font-hud: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; /* numerals, timers */
-  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* type: one pixel face for everything, as the 16-bit games had */
+  --font-pixel: 'Press Start 2P', ui-monospace, Menlo, Consolas, monospace;
+  --font-display: var(--font-pixel); /* logos, names, callouts */
+  --font-hud: var(--font-pixel);     /* numerals, timers, labels */
+  --font-body: var(--font-pixel);
+
+  /* One chrome pixel. Borders, bevels and shadows are whole multiples of it, and it
+     grows in whole CSS pixels with the screen so edges stay crisp. */
+  --px: 2px;
 
   /* shape */
-  --edge: 3px solid var(--ink);
-  --radius: 3px;
-  --shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
-  --shadow-pressed: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --edge: var(--px) solid var(--black);
+  --radius: 0;
+  --drop: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
+  --text-drop: var(--px) var(--px) 0 var(--black);
   --touch: 44px;       /* minimum touch target */
 
   /* motion */
   --t-fast: 80ms;
   --t-med: 160ms;
+}
+@media (min-width: 700px) and (min-height: 520px) {
+  :root { --px: 3px; }
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  :root { --px: 4px; }
 }

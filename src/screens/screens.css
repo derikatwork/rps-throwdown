@@ -1,0 +1,165 @@
+/* ------------------------------------------------------- shared screens */
+.screen {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: max(20px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+  background: var(--ink);
+}
+.screen-head { text-align: center; display: grid; gap: 10px; }
+.screen-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: 32px;
+  line-height: 1;
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
+}
+/* Each screen focuses its heading so screen readers announce it. The heading isn't a
+   control and isn't in the tab order, so it shows no focus ring. */
+:is(.screen-title, .logo):focus { outline: none; }
+
+.btn--ghost {
+  background: var(--ink-2);
+  color: var(--bone);
+  border-color: var(--black);
+  box-shadow:
+    inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--black),
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--ink-3),
+    var(--drop);
+}
+@media (hover: hover) {
+  .btn--ghost:not([disabled]):hover { color: var(--ink); }
+}
+
+/* A pixel frame: hard border and drop shadow, no rounding. */
+.px-frame {
+  border: var(--px) solid var(--bone);
+  box-shadow: var(--drop);
+}
+
+/* A fighter on their home stage, standing on its ground line (stage row 153 of 180).
+   Sprites are 62×90 with their feet on row 85. */
+.stage-box {
+  --s: max(calc(100cqw / 320), calc(100cqh / 180));
+  --ground: calc(50cqh + (460 / 3 - 90) * var(--s));
+  --fig-h: min(calc(100 * var(--s)), 80cqh, 120cqw);
+  position: relative;
+  display: block;
+  container-type: size;
+  overflow: hidden;
+  isolation: isolate;
+}
+.stage-box-art { position: absolute; inset: 0; }
+.stage-box-fighter {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ground) - var(--fig-h) * 85 / 90);
+  height: var(--fig-h);
+  translate: -50% 0;
+}
+
+/* ------------------------------------------------------------------ title */
+.title {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px;
+  text-align: center;
+  background: var(--ink);
+}
+.title-hands { display: flex; gap: 12px; align-items: end; }
+.title-hands .hand-icon { width: 48px; }
+.logo { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: 1.15; display: grid; gap: 6px; }
+.logo span { display: block; }
+.logo .l1 { font-size: 20px; color: var(--bone); text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black); }
+.logo .l2 {
+  font-size: 24px;
+  color: var(--signal);
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-shade), calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--black);
+}
+.title-note { max-width: 36ch; font-size: 10px; line-height: 1.9; color: var(--bone-dim); }
+.title-note b { color: var(--bone); font-weight: 400; }
+
+/* ----------------------------------------------------------------- select */
+.select-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 760px;
+}
+.fighter-card {
+  width: calc(100% - var(--px) * 2);
+  display: grid;
+  text-align: left;
+  background: var(--ink-2);
+  border: var(--px) solid var(--ink-3);
+  box-shadow: var(--drop);
+  overflow: hidden;
+  cursor: pointer;
+}
+.fighter-card-stage { aspect-ratio: 4 / 3; }
+.fighter-card-text { display: grid; gap: 6px; padding: 12px 12px 14px; font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
+.fighter-card-text b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--bone);
+  text-shadow: var(--text-drop);
+}
+.fighter-card-special { color: var(--signal); }
+.fighter-card:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
+.fighter-card:active { translate: var(--px) var(--px); }
+@media (hover: hover) {
+  .fighter-card:hover { border-color: var(--signal); }
+}
+
+/* ----------------------------------------------------------------- result */
+.result-title {
+  color: var(--signal);
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-shade), calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--black);
+}
+.result[data-result='loss'] .result-title { color: var(--bone); text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black); }
+.result-score {
+  font-family: var(--font-hud);
+  font-size: 28px;
+  line-height: 1;
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
+}
+.result-score span { margin: 0 0.4em; color: var(--bone-dim); }
+.result-perfect {
+  justify-self: center;
+  padding: 8px 14px 6px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--signal);
+  border: var(--px) solid var(--black);
+  box-shadow: var(--drop);
+}
+.result-stage { width: min(100% - var(--px) * 2, 560px); aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
+.result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+
+@media (min-width: 700px) and (min-height: 520px) {
+  .screen-title { font-size: 48px; }
+  .logo .l1 { font-size: 32px; }
+  .logo .l2 { font-size: 40px; }
+  .title-hands .hand-icon { width: 72px; }
+  .title-note { font-size: 12px; }
+  .fighter-card-text { font-size: 10px; }
+  .fighter-card-text b { font-size: 16px; }
+  .result-score { font-size: 40px; }
+  .result-perfect { font-size: 20px; }
+}
+@media (min-width: 1100px) and (min-height: 700px) {
+  .logo .l1 { font-size: 40px; }
+  .logo .l2 { font-size: 56px; }
+}

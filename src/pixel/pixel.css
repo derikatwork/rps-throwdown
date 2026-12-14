@@ -1,0 +1,66 @@
+/* 16-bit sprites. Every pixel is a crisp square; motion moves in whole frames
+   (steps), the way sprite animation did, rather than tweening. */
+
+/* ------------------------------------------------------------ fighters */
+.pfig .fig-svg { aspect-ratio: auto; }
+
+/* Idle breath: two body frames, and the arm drops a pixel with the shoulders. */
+.pfig-body[data-breath='1'] { visibility: hidden; }
+.pfig-body[data-breath='0'] { animation: pfig-breath-out 1.8s steps(1, end) infinite; }
+.pfig-body[data-breath='1'] { animation: pfig-breath-in 1.8s steps(1, end) infinite; }
+.pfig-arms { animation: pfig-breath-arm 1.8s steps(1, end) infinite; }
+@keyframes pfig-breath-out { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes pfig-breath-in { 0% { visibility: hidden; } 50% { visibility: visible; } }
+@keyframes pfig-breath-arm { 0% { transform: none; } 50% { transform: translateY(var(--breath-drop, 1px)); } }
+
+/* The lead arm: one frame per state. Pumping cycles rest → mid → high → mid → rest. */
+.pfig-arm { visibility: hidden; }
+.pfig[data-state='rest'] .pfig-arm[data-frame='rest'],
+.pfig[data-state='pump'] .pfig-arm[data-frame='rest'],
+.pfig[data-state='throw'] .pfig-arm[data-frame='throw'],
+.pfig[data-state='win'] .pfig-arm[data-frame='win'] { visibility: visible; }
+.pfig[data-state='pump'] .pfig-arm[data-frame='rest'] { animation: pfig-pump-rest var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
+.pfig[data-state='pump'] .pfig-arm[data-frame='mid'] { animation: pfig-pump-mid var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
+.pfig[data-state='pump'] .pfig-arm[data-frame='high'] { animation: pfig-pump-high var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
+@keyframes pfig-pump-rest { 0% { visibility: visible; } 18% { visibility: hidden; } 82% { visibility: visible; } }
+@keyframes pfig-pump-mid { 0% { visibility: hidden; } 18% { visibility: visible; } 34% { visibility: hidden; } 66% { visibility: visible; } 82% { visibility: hidden; } }
+@keyframes pfig-pump-high { 0% { visibility: hidden; } 34% { visibility: visible; } 66% { visibility: hidden; } }
+
+/* ----------------------------------------------------------- hand icons */
+.hand-icon { display: block; height: auto; }
+
+/* --------------------------------------------------------------- stages */
+.px-stage-svg { display: block; width: 100%; height: 100%; }
+
+/* Hall of the Shrine: petals drift down and to the right a pixel at a time. */
+.px-petal { animation: px-petal var(--dur, 14s) steps(150, end) var(--delay, 0s) infinite; }
+@keyframes px-petal {
+  0% { transform: translate(-20px, -13px); opacity: 0; }
+  6% { opacity: 1; }
+  88% { opacity: 1; }
+  100% { transform: translate(110px, 127px); opacity: 0; }
+}
+
+/* Rooftop Stadium: the floodlight cones dip twice a cycle, on their own rhythms. The
+   dips are shallow (under a 10% change) and at least a second apart, well inside the
+   photosensitive-seizure limit of three flashes a second. */
+.px-flood { animation: px-flicker var(--dur, 5s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes px-flicker {
+  0%, 100% { opacity: 0.9; }
+  31% { opacity: 0.76; }
+  33% { opacity: 0.9; }
+  72% { opacity: 0.8; }
+  74% { opacity: 0.9; }
+}
+
+/* A paused stage (the finisher's time freeze, milestone 6) and reduced motion both hold still. */
+.stage--paused :is(.px-petal, .px-flood) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pfig-body[data-breath='0'],
+  .pfig-body[data-breath='1'],
+  .pfig-arms,
+  .pfig[data-state='pump'] .pfig-arm { animation: none; }
+  .px-petal { animation: none; opacity: 0; }
+  .px-flood { animation: none; }
+}
