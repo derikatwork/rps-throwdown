@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "pixelate": "node scripts/pixelate/run.mjs"
+    "pixelate": "node scripts/pixelate/run.mjs",
+    "screenshots": "node scripts/screenshots/run.mjs"
   },
   "dependencies": {
     "@fontsource/press-start-2p": "^5.3.1",

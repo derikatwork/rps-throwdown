@@ -1,6 +1,96 @@
 # Rock Paper Scissors Throwdown
 
-A rock-paper-scissors fighting game in 16-bit pixel art: eight martial artists settle each round with a throw. Rock beats scissors, scissors beats paper, paper beats rock. The full design is in [SPEC.md](SPEC.md).
+![Rei Tamura, in a white gi on the Hall of the Shrine, throws paper and beats Nok Chaiyo's rock on the Rooftop Stadium. "YOU SCORE" is stamped across the split arena.](docs/screenshots/arena.png)
+
+An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. First to three wins.
+
+The full design is in [SPEC.md](SPEC.md). This README describes the finished game and marks what is built so far: see [Status](#status).
+
+## The game
+
+### How a round plays
+
+1. **Pick.** You have five seconds to choose rock, paper or scissors, with the three buttons or the keys 1, 2 and 3 (R, P and S work too). If the clock runs out, the game throws for you and says so.
+2. **Pump.** Once both sides are locked in, both fighters pump a fist three times while the callouts read **Rock, Paper, Scissors**.
+3. **Shoot!** Both throws are revealed together, each fighter's hand changes shape, and the seam between the two stages flashes.
+4. **Impact.** The winner's signature special hits the loser, who flashes and loses one of three health segments. A tie replays the round with no damage.
+
+A match is best of five: the first fighter to break all three of the other's segments wins.
+
+### The arena
+
+Each fighter has a home stage. In a match, the two stages split diagonally down the middle, with yours on the left and your opponent's on the right, so both fighters fight in their own world.
+
+### The CPU
+
+This release is single-player against CPU opponents, each with a handle such as `IronCrane_47` and a fighter different from yours. The CPU reads patterns in your throws (what you throw most, and what you tend to throw after each move), and repeating a move three times running gets punished. It is also built to be fair:
+
+- It never sees your current pick, only the throws you have already made.
+- It counters a read at most 35% of the time, at every level, and otherwise plays to its fighter's style.
+- It never changes how it plays based on the score, so a 3–0 is always within reach.
+- It forgets you between matches.
+
+It starts as a Novice for your first three matches, becomes a Veteran up to match ten, and plays as a Master after that.
+
+### Perfect wins and finishers
+
+Win a match 3–0 without losing a health segment, and the match doesn't cut to the result screen. The stage freezes and drains of colour, **PERFECT** slams onto the screen, and your fighter plays their finisher, a move unique to them, before the result screen shows a PERFECT badge.
+
+### The roster
+
+Eight original fighters, each built on a real martial art. The names and designs are invented for this game. Each fighter's move weighting comes from their art, so playing against a sumo wrestler feels different from playing against a Wing Chun fighter.
+
+| Fighter | Martial art | Home stage | Special | Finisher | How to get them | In the game |
+|---|---|---|---|---|---|---|
+| Rei Tamura | Shotokan Karate | Hall of the Shrine | Rising Sun | Thousand Fists | Starter, or win 2 matches | Playable |
+| Nok Chaiyo | Muay Thai | Rooftop Stadium | Eight Limbs | Ruin of the Ram | Starter, or win 3 matches | Playable |
+| Ji-woo Han | Taekwondo | Neon District | Thunder Axe | Storm of Nine | Starter, or win 4 matches | Milestone 4 |
+| Ana Beatriz Vilar | Capoeira | Beach at Sundown | Ginga Reversal | Wheel of the Moon | Win 5 matches | Milestone 4 |
+| Mei Lin Fok | Wing Chun | Harbour Loft | Chain Punch | Centerline Collapse | Win a match without losing a round | Milestone 4 |
+| Dmitri Volkov | Judo | Tatami Hall | Tenchi Throw | Mountain Falls | Win 3 matches in a row | Milestone 4 |
+| Ozeki Tetsuya | Sumo | The Dohyo | Tsuppari Wall | Immovable | Land 5 finishers | Milestone 4 |
+| Ravi Menon | Kalaripayattu | Backwater Temple | Serpent Strike | Coil of the Serpent | Beat every other fighter at least once | Milestone 4 |
+
+Specials arrive in milestone 5 and finishers in milestone 6.
+
+### Progression
+
+A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages, with the unlock condition and your progress printed underneath ("2 of 5 wins"). When a match unlocks someone, the result screen stops for a **NEW CHALLENGER** card. Unlocks are worked out on the server after each match, never in the browser.
+
+Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play Rei and Nok against a Novice CPU.
+
+## Screenshots
+
+These are taken from the game itself with `npm run screenshots`. They are documentation only: the game draws everything as SVG and CSS, and ships no raster images.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/title.png" alt="The title screen: three pixel-art hands (rock, paper and scissors) above the words Rock Paper Scissors Throwdown, the rules in one line, and a Play button."></td>
+    <td width="50%"><img src="docs/screenshots/select.png" alt="Fighter select: Rei Tamura in front of the torii gate of the Hall of the Shrine, and Nok Chaiyo under the floodlights of the Rooftop Stadium, each with their art and special."></td>
+  </tr>
+  <tr>
+    <td align="center">Title</td>
+    <td align="center">Fighter select</td>
+  </tr>
+</table>
+
+<img src="docs/screenshots/sprites.png" alt="Sprite sheet: Rei and Nok, each in five frames: ready, rock, paper, scissors and win.">
+
+Every frame the two playable fighters can show: ready, the three throws, and the win pose.
+
+<img src="docs/screenshots/phone.png" width="300" alt="The arena on a phone in portrait: the two fighters on their split stages, the PICK callout, and the Rock, Paper and Scissors buttons along the bottom.">
+
+On a phone, the arena fills the screen and the three throws sit under your thumb.
+
+### The 16-bit look
+
+Each fighter is drawn as vector art on a shared rig, and each stage as a layered vector scene. A generator then turns them into pixel art at a 16-bit console's resolution:
+
+- Fighters become 62×90-pixel sprites in 15-bit colour, with a dark outline, light on the top-left edges and shade on the bottom-right.
+- Stages become 320×180-pixel scenes, cut down to 28 colours, with dithered gradients.
+- Moving parts, such as the cherry petals and the floodlight cones, are separate dithered layers.
+
+The game draws this pixel data as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
 
 ## Status
 
@@ -10,7 +100,7 @@ Built milestone by milestone, following the build order in the spec.
 |---|---|---|
 | 1 | Scaffold and engine | Done |
 | 2 | The rig and two fighters | Done |
-| 3 | Two stages and the arena | Done: ready for review |
+| 3 | Two stages and the arena, and the 16-bit look | Done |
 | 4 | Remaining six fighters and stages | Not started |
 | 5 | Specials | Not started |
 | 6 | Finishers | Not started |
@@ -52,6 +142,12 @@ After changing any fighter, the rig or a stage, regenerate the pixel art (it use
 
 ```bash
 npm run pixelate
+```
+
+To retake the screenshots in this README (also with that Chromium), run:
+
+```bash
+npm run screenshots
 ```
 
 `npm run dev` serves the app at http://localhost:5173: title, fighter select, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
@@ -107,11 +203,13 @@ src/
     arcade.css   base styles
   App.tsx        screen flow: title, select, arena, result
 scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate)
+scripts/screenshots/   retakes the README screenshots (npm run screenshots)
 e2e/                   Playwright: full matches on desktop and phone (milestone 3)
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
 docs/design/           the 16-bit art pipeline, and plans for later milestones such as server-run rounds
+docs/screenshots/      the README screenshots (documentation only, not part of the build)
 .github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
 ```
 
