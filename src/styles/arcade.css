@@ -52,17 +52,3 @@ button { font: inherit; color: inherit; }
     scroll-behavior: auto !important;
   }
 }
-
-/* ---------- placeholder title (replaced by screens/Title in milestone 3) ---------- */
-.title {
-  min-height: 100%;
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px; padding: 24px; text-align: center;
-  background: radial-gradient(70% 60% at 50% 0%, var(--ink-3), var(--ink) 70%);
-}
-.logo { font-family: var(--font-display); text-transform: uppercase; line-height: 0.85; }
-.logo span { display: block; transform: skewX(-8deg); }
-.logo .l1 { font-size: clamp(40px, 12vw, 96px); color: var(--bone); }
-.logo .l2 { font-size: clamp(40px, 12vw, 96px); color: var(--signal); text-shadow: 0 5px 0 var(--danger); }
-.title-note { max-width: 34ch; color: var(--bone-dim); line-height: 1.45; }
-.title-note b { color: var(--bone); }

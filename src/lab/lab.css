@@ -1,0 +1,116 @@
+.lab {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 20px 12px 40px;
+  background: radial-gradient(80% 50% at 50% 0%, var(--ink-3), var(--ink) 75%);
+}
+
+.lab-head { text-align: center; }
+.lab-title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  font-size: clamp(32px, 9vw, 64px);
+  line-height: 0.95;
+  transform: skewX(-8deg);
+  color: var(--bone);
+}
+.lab-title span { color: var(--signal); font-size: 0.6em; vertical-align: 0.2em; }
+
+/* Two fighters face each other on a ground line. Height is capped by width so both fit on a phone. */
+.lab-stage {
+  --fig-h: min(46vh, 68vw, 380px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: clamp(4px, 3vw, 40px);
+  width: 100%;
+  max-width: 760px;
+  padding: 0 8px;
+  border-bottom: 4px solid var(--ink-3);
+}
+.lab-fighter { display: flex; flex-direction: column; align-items: center; }
+.lab-fighter-art { height: var(--fig-h); }
+.lab-fighter figcaption {
+  order: -1;
+  margin-bottom: 6px;
+  font-family: var(--font-hud);
+  font-size: clamp(10px, 2.6vw, 13px);
+  color: var(--bone-dim);
+  text-align: center;
+}
+.lab-fighter figcaption b {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(16px, 4.4vw, 24px);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+
+.lab-readout {
+  font-family: var(--font-hud);
+  font-size: clamp(11px, 2.8vw, 14px);
+  color: var(--signal);
+  text-align: center;
+  min-height: 1.5em;
+}
+
+.lab-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+}
+.lab-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+.lab-group > .eyebrow { width: 100%; text-align: center; }
+
+.chip {
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 16px;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--ink-2);
+  color: var(--bone);
+  border: 2px solid var(--ink-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+}
+.chip[aria-pressed='true'] { background: var(--signal); border-color: var(--signal); color: var(--ink); }
+.chip:focus-visible { outline: 3px solid var(--cool); outline-offset: 2px; }
+@media (hover: hover) {
+  .chip[aria-pressed='false']:hover { border-color: var(--bone-dim); }
+}
+.lab-play { font-size: 16px; }
+
+.lab-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 20px 28px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--ink-3);
+  width: 100%;
+  max-width: 760px;
+}
+.lab-size { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lab-size-row { display: flex; gap: 2px; }

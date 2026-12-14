@@ -1,0 +1,54 @@
+/* Fighter rig. Angles match RIG.armAngles in rig.tsx, which also sets
+   --pump-ms and --pump-count inline from RIG.pump. */
+.fig {
+  display: inline-flex;
+  height: 100%;
+  line-height: 0;
+}
+
+.fig-svg {
+  display: block;
+  height: 100%;
+  width: auto;
+  aspect-ratio: 150 / 220;
+  overflow: visible;
+}
+
+/* The right-hand fighter faces left. */
+.fig[data-side='right'] .fig-svg { transform: scaleX(-1); }
+
+/* Locked fighters: solid black, shape only. */
+.fig--silhouette .fig-svg { filter: brightness(0); }
+
+/* Lead arm: rotates around the lead shoulder (78, 82). */
+.fig .arm {
+  transform-box: view-box;
+  transform-origin: 78px 82px;
+  transform: rotate(48deg);
+  transition: transform 160ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.fig[data-state='pump'] .arm { animation: fig-pump var(--pump-ms, 420ms) ease-in-out var(--pump-count, 3); }
+.fig[data-state='throw'] .arm { transform: rotate(0deg); }
+.fig[data-state='win'] .arm { transform: rotate(-46deg); }
+
+@keyframes fig-pump {
+  0%, 100% { transform: rotate(48deg); }
+  50% { transform: rotate(12deg); }
+}
+
+/* Idle breathing, anchored at the feet. */
+.fig-body {
+  transform-box: view-box;
+  transform-origin: 75px 210px;
+  animation: fig-breathe 2.4s ease-in-out infinite alternate;
+}
+@keyframes fig-breathe {
+  to { transform: translateY(-1.5px) scaleY(1.012); }
+}
+
+/* Reduced motion: no breathing, no pumping, and the arm snaps straight to each pose. */
+@media (prefers-reduced-motion: reduce) {
+  .fig .arm { transition: none; }
+  .fig[data-state='pump'] .arm { animation: none; }
+  .fig-body { animation: none; }
+}
