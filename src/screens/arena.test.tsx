@@ -31,7 +31,7 @@ describe('arenaView', () => {
     s = run(s, { type: 'begin' }, { type: 'pick', move: 'grapple' });
     const picking = arenaView(s, 0, HANDLE);
     expect(picking.shown).toEqual({ player: null, opponent: null });
-    expect(picking.status).toContain('Locked in Grapple');
+    expect(picking.status).toContain('Locked in Scissors');
     s = step(s, { type: 'opponentReady' });
     for (const beat of [0, 1, 2]) {
       const pumping = arenaView(s, beat, HANDLE);
@@ -45,7 +45,7 @@ describe('arenaView', () => {
 
   it('calls the three pumps in order', () => {
     const s = run(startRounds(), { type: 'begin' }, { type: 'pick', move: 'guard' }, { type: 'opponentReady' });
-    expect([0, 1, 2].map((b) => arenaView(s, b, HANDLE).callout)).toEqual(['Strike', 'Guard', 'Grapple']);
+    expect([0, 1, 2].map((b) => arenaView(s, b, HANDLE).callout)).toEqual(['Rock', 'Paper', 'Scissors']);
   });
 
   it('holds the round number, score and health until the impact', () => {
@@ -80,7 +80,7 @@ describe('arenaView', () => {
     expect(arenaView(reveal, 0, HANDLE).health).toEqual({ player: 3, opponent: 3 });
     const intro = arenaView(step(reveal, { type: 'revealed' }), 0, HANDLE);
     expect(intro.callout).toBe('Draw');
-    expect(intro.status).toBe('Draw: both threw Strike. Round 1 again.');
+    expect(intro.status).toBe('Draw: both threw Rock. Round 1 again.');
     expect(intro.hit).toBeNull();
   });
 
@@ -116,9 +116,9 @@ describe('arenaView', () => {
 
   it('says when the timer picked for the player', () => {
     const s = run(startRounds(), { type: 'begin' }, { type: 'timeout', move: 'strike' });
-    expect(arenaView(s, 0, HANDLE).status).toBe("Time's up: the engine threw Strike for you.");
+    expect(arenaView(s, 0, HANDLE).status).toBe("Time's up: the engine threw Rock for you.");
     const reveal = arenaView(run(s, { type: 'opponentReady' }, { type: 'throw', opponent: 'guard' }), 0, HANDLE);
-    expect(reveal.status).toBe(`You threw Strike (picked for you). ${HANDLE} threw Guard.`);
+    expect(reveal.status).toBe(`You threw Rock (picked for you). ${HANDLE} threw Paper.`);
   });
 });
 
@@ -144,7 +144,8 @@ describe('<Arena>', () => {
     expect(html).toContain('Rei Tamura: 3 of 3 health');
     expect(html).toContain('>Round 1<');
     expect(html.match(/class="throw-btn"/g)).toHaveLength(3);
-    expect(html).toContain('aria-keyshortcuts="1"');
+    expect(html).toContain('aria-keyshortcuts="1 R"');
+    expect(html).toMatch(/Rock.*Paper.*Scissors/);
   });
 
   it('keeps the throw buttons focusable while they are inactive', () => {

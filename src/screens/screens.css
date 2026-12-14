@@ -17,8 +17,9 @@
   line-height: 0.95;
   transform: skewX(-8deg);
 }
+/* Each screen focuses its heading so screen readers announce it. The heading isn't a
+   control and isn't in the tab order, so it shows no focus ring. */
 :is(.screen-title, .logo):focus { outline: none; }
-:is(.screen-title, .logo):focus-visible { outline: 3px solid var(--cool); outline-offset: 6px; }
 
 .btn--ghost { background: transparent; color: var(--bone); border-color: var(--bone-dim); box-shadow: none; }
 @media (hover: hover) {

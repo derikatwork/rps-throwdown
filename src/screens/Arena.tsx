@@ -5,7 +5,7 @@
 import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { MAX_HEALTH, PICK_SECONDS, autoMove, matchResult, roundsLost, roundsWon, type MatchResult, type Opponent } from '../game/engine';
 import { canPick, shownMoves, startRounds, step, type RoundState } from '../game/round';
-import { MOVES, type Move, type Rng } from '../game/types';
+import { MOVES, MOVE_NAME, type Move, type Rng } from '../game/types';
 import { FighterRig, PUMP_TOTAL_MS, RIG, hand, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
 import { stageById } from '../stages';
 import { useFocusHeading } from './useFocusHeading';
@@ -14,9 +14,12 @@ import './arena.css';
 /** Phase lengths in ms. Pumping takes PUMP_TOTAL_MS from the rig. */
 export const ARENA_TIMING = Object.freeze({ intro: 1100, reveal: 900, impact: 1200, over: 1900 });
 
-export const MOVE_NAME: Readonly<Record<Move, string>> = Object.freeze({ strike: 'Strike', guard: 'Guard', grapple: 'Grapple' });
-const PUMP_CALLOUTS = ['Strike', 'Guard', 'Grapple'] as const;
-const KEYS: Readonly<Record<string, Move>> = Object.freeze({ '1': 'strike', '2': 'guard', '3': 'grapple' });
+export { MOVE_NAME };
+/** The chant over the three pumps. "Shoot!" lands on the reveal. */
+const PUMP_CALLOUTS = ['Rock', 'Paper', 'Scissors'] as const;
+/** 1, 2, 3, or the first letter of each throw. */
+const KEYS: Readonly<Record<string, Move>> = Object.freeze({ '1': 'strike', '2': 'guard', '3': 'grapple', r: 'strike', p: 'guard', s: 'grapple' });
+const KEY_HINT: Readonly<Record<Move, string>> = Object.freeze({ strike: '1 R', guard: '2 P', grapple: '3 S' });
 
 export type ArenaBot = Opponent & { thinkingDelayMs?: () => number };
 
@@ -116,7 +119,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      const move = KEYS[e.key];
+      const move = KEYS[e.key.toLowerCase()];
       if (move) dispatch({ type: 'pick', move });
     };
     window.addEventListener('keydown', onKey);
@@ -210,7 +213,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
             // aria-disabled, not disabled: a disabled button would drop keyboard focus every round.
             aria-disabled={!pickable}
             aria-pressed={state.pick === m}
-            aria-keyshortcuts={String(i + 1)}
+            aria-keyshortcuts={KEY_HINT[m]}
             onClick={() => dispatch({ type: 'pick', move: m })}
           >
             <svg className="throw-icon" viewBox="-21 -31 38 38" aria-hidden="true">
@@ -314,14 +317,14 @@ export function arenaView(state: RoundState, beat: number, handle: string): Aren
       break;
     case 'picking':
       callout = pick ? '' : 'Pick';
-      status = autoNote || (pick ? `Locked in ${MOVE_NAME[pick]}. Waiting for ${handle}.` : 'Pick strike, guard or grapple. Keys 1, 2 and 3 work too.');
+      status = autoNote || (pick ? `Locked in ${MOVE_NAME[pick]}. Waiting for ${handle}.` : 'Pick rock, paper or scissors. Keys 1, 2 and 3 (or R, P and S) work too.');
       break;
     case 'pumping':
       callout = PUMP_CALLOUTS[Math.min(beat, 2)] ?? '';
       status = autoNote || 'Both locked in.';
       break;
     case 'reveal':
-      callout = 'Throw!';
+      callout = 'Shoot!';
       if (last) status = `You threw ${MOVE_NAME[last.player]}${last.playerAuto ? ' (picked for you)' : ''}. ${handle} threw ${MOVE_NAME[last.opponent]}.`;
       break;
     case 'impact':

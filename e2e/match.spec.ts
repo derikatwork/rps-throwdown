@@ -112,8 +112,10 @@ async function playMatch(page: Page, info: TestInfo, input: Input, fakeClock: bo
     lastPhase = now.phase;
 
     if (now.phase === 'picking' && now.canPick && input !== 'none') {
-      const n = picks++ % 3;
-      if (input === 'keys') await page.keyboard.press(String(n + 1));
+      const n = picks % 3;
+      // Keys alternate between 1/2/3 and R/P/S (capitals, to check case doesn't matter).
+      const key = picks++ % 2 === 0 ? String(n + 1) : 'RPS'[n]!;
+      if (input === 'keys') await page.keyboard.press(key);
       else await press(buttons.nth(n), info);
       await expect(buttons.nth(n)).toHaveAttribute('aria-pressed', 'true');
     }
@@ -179,7 +181,7 @@ test.describe('a best-of-five', () => {
     expect(problems).toEqual([]);
   });
 
-  test('plays with keys 1, 2 and 3', async ({ page, baseURL }, info) => {
+  test('plays with keys 1, 2, 3 and R, P, S', async ({ page, baseURL }, info) => {
     test.skip(Boolean(info.project.use.isMobile), 'phones have no keyboard');
     const problems = await watch(page, baseURL!);
     await page.clock.install();

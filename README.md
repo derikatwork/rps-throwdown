@@ -1,6 +1,6 @@
-# RPS Throwdown
+# Rock Paper Scissors Throwdown
 
-A web fighting game where eight martial artists settle rounds with rock-paper-scissors throws: strike beats grapple, grapple beats guard, guard beats strike. The full design is in [SPEC.md](SPEC.md).
+A rock-paper-scissors fighting game: eight martial artists settle each round with a throw. Rock beats scissors, scissors beats paper, paper beats rock. The full design is in [SPEC.md](SPEC.md).
 
 ## Status
 
@@ -129,7 +129,8 @@ Milestone 3 (stages and the arena):
 - **The CPU is always Novice** for now. Tiers scale with the account's match count, and there are no accounts until milestone 7.
 - **The CPU's handle always carries a "CPU" tag**, so it can't pass for a player (review R3). The big "scores" callout just says "CPU scores", because a long handle wraps on a phone.
 - **Timings:** round intro 1.1 s, pick timer 5 s, pumps 1.26 s, reveal 0.9 s, impact 1.2 s, then 1.9 s on the final callout before the result screen. They are set in `ARENA_TIMING` and `RIG.pump`.
-- **The callouts** read Strike, Guard, Grapple across the three pumps, then Throw! on the reveal, following the spec's "strike — guard — grapple — throw".
+- **On screen, the throws are Rock, Paper and Scissors.** The spec names them strike, guard and grapple. The code keeps those names, but everything the player sees says rock, paper and scissors, so the game reads as what it is. `MOVE_NAME` in `src/game/types.ts` maps one to the other. R, P and S work as keys alongside 1, 2 and 3.
+- **The callouts** read Rock, Paper, Scissors across the three pumps, then Shoot! on the reveal, as in the original prototype. The spec's "strike — guard — grapple — throw" was changed to match the point above.
 - **The CPU decides** as each pick phase opens, from completed exchanges only. It then "thinks" for its delay before showing Locked in. Its move stays out of the rendered state until the throw (review R4).
 - **Health and the round counter change at the impact**, not at the throw, so the reveal doesn't give the result away.
 - **The winner's special** (step 6 of the round sequence) arrives with milestone 5. Until then the loser takes the hit-stun flash and loses a segment.

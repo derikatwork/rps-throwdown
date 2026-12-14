@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { entryById } from '../fighters';
 import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState } from '../fighters/rig';
-import { MOVES, type Move } from '../game/types';
+import { MOVES, MOVE_NAME, type Move } from '../game/types';
 import './lab.css';
 
-const MOVE_LABEL: Readonly<Record<Move, string>> = { strike: 'Strike', guard: 'Guard', grapple: 'Grapple' };
+const MOVE_LABEL = MOVE_NAME;
 const POSE_LABEL = { fist: 'fist', palm: 'open palm', fingers: 'two fingers' } as const;
 const STATE_LABEL: Readonly<Record<ArmState, string>> = { rest: 'Rest', pump: 'Pump', throw: 'Throw', win: 'Win' };
 const SIZES = [48, 96, 160] as const;
