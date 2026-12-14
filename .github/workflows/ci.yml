@@ -34,6 +34,13 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Playwright's own image already has Chromium and the libraries it needs, so this
+    # job never runs apt. (`playwright install --with-deps` failed once because an apt
+    # repository on the runner image returned 403.) Keep the tag in step with
+    # @playwright/test in package.json: src/ci.test.ts checks that they match.
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,5 +50,4 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
       - run: npm run e2e
