@@ -174,4 +174,22 @@ Then confirm in `vite preview` that the lab runs with no violations. `frame-ance
 
 ## Outcomes
 
-To be filled in after the fixes.
+All fixes are in the commit "Fix the milestone 2 review findings". Every new test was confirmed to fail against the old code before it was accepted.
+
+| # | Outcome | Evidence |
+|---|---|---|
+| R1 | **Fixed.** After a tie the bot repeats 30% of the time and switches 70%. | Same 6,000-match simulation, tie rule: **51.5–54.3%** match wins (was 66–70%). Rounds straight after a tie: win 34–39%, loss 29–30% (was 44–47% against 10–13%). Random players stay at 49–51%. The existing balance tests still pass, including the repeat-player rule (above 60%) and Master's 35% ± 2% counter rate. New tests check the 30/35/35 split and keep the tie rule below 56% for every tier. Both fail against the old code. |
+| R2 | **Open: decision needed before milestone 7.** | Option 1 (the server runs the rounds) is recommended. `Fighter.unlock` is now documented as display-only. |
+| R3 | **Planned.** | Milestone 3: the arena shows "CPU" beside bot handles. Milestone 7: sign-up rejects the bot handle pattern. |
+| R4 | **Planned.** | Milestone 3: the opponent's pick stays out of the DOM until the throw, with a test that checks this. |
+| R5 | **Fixed.** | The CSP is added to the built `index.html` only. In `vite preview`: no CSP violations while using every lab control, both fonts load, and React's inline custom properties still apply. An inline script injected as a control was blocked. All 26 browser checks pass on the CSP build. |
+| R6 | **Fixed.** | `findEntry()` returns `undefined` for unknown ids, including `''`, `'__proto__'` and `'constructor'`. Test added. |
+| R7 | **Accepted.** | After the R1 fix, a player who knows the algorithm wins **59–61%** against Veteran and **65–67%** against Master, down from 72–76%. Novice stays at 51–53%. The remaining edge comes from the spec's own counter rates. Lowering it means changing those numbers, which is your decision. |
+| Q1 | **Fixed.** | A silhouette with a label is announced as "Locked fighter" and the name never appears in the markup. A silhouette without a label stays hidden from screen readers. Test added. |
+| Q2 | **Fixed.** | `.github/workflows/ci.yml` runs `npm ci`, typecheck, tests and build. The same steps pass on a clean clone (123 tests). The token is read-only (`contents: read`) and checkout keeps no credentials. Actions are pinned to major versions; pinning them to commit hashes is planned for milestone 9. |
+| Q3 | **Fixed.** | Partway through a round the line reads "Hands closed until the throw · Rei Pump · Nok Pump". |
+| Q4 | **Fixed.** | `.eyebrow`, the status line and the captions ask for weight 700, the one face that ships. |
+| Q5 | **Planned.** | Milestone 3: text labels for picks, and fighters at least about 180 px tall on phones. |
+| Q6 | **Accepted for now.** | Firefox and WebKit runs go into CI at milestone 9. |
+| Q7 | **Planned.** | Milestone 4 design note. |
+| Q8 | **Planned.** | Recheck in milestone 3, with stages in place. |
