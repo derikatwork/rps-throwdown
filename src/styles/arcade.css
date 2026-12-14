@@ -1,0 +1,68 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; }
+
+.btn {
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: clamp(15px, 3.6vw, 22px);
+  min-height: var(--touch);
+  padding: 0.6em 1.4em;
+  background: var(--bone);
+  color: var(--ink);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform var(--t-fast) ease, box-shadow var(--t-fast) ease, background var(--t-med);
+}
+.btn:not([disabled]):active { transform: translateY(5px); box-shadow: var(--shadow-pressed); }
+.btn[disabled] { opacity: 0.45; cursor: default; box-shadow: none; }
+.btn:focus-visible { outline: 3px solid var(--cool); outline-offset: 3px; }
+@media (hover: hover) {
+  .btn:not([disabled]):hover { background: var(--signal); }
+}
+
+.eyebrow {
+  font-family: var(--font-hud);
+  font-size: clamp(10px, 2.4vw, 12px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- placeholder title (replaced by screens/Title in milestone 3) ---------- */
+.title {
+  min-height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 18px; padding: 24px; text-align: center;
+  background: radial-gradient(70% 60% at 50% 0%, var(--ink-3), var(--ink) 70%);
+}
+.logo { font-family: var(--font-display); text-transform: uppercase; line-height: 0.85; }
+.logo span { display: block; transform: skewX(-8deg); }
+.logo .l1 { font-size: clamp(40px, 12vw, 96px); color: var(--bone); }
+.logo .l2 { font-size: clamp(40px, 12vw, 96px); color: var(--signal); text-shadow: 0 5px 0 var(--danger); }
+.title-note { max-width: 34ch; color: var(--bone-dim); line-height: 1.45; }
+.title-note b { color: var(--bone); }

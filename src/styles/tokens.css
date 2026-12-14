@@ -1,0 +1,32 @@
+/* Design tokens: one dark base, bone-white chrome, amber signal, hot red for damage. */
+:root {
+  /* surfaces */
+  --ink: #14101f;
+  --ink-2: #221a33;
+  --ink-3: #2e2445;
+
+  /* chrome */
+  --bone: #f2ebdc;
+  --bone-dim: #c9bfa9;
+
+  /* signals */
+  --signal: #ffc93c;   /* amber: selection, wins, highlights */
+  --danger: #ff3355;   /* hot red: damage, losses */
+  --cool: #37e2d5;     /* focus rings, timers */
+
+  /* type */
+  --font-display: 'Anton', 'Arial Narrow', Impact, sans-serif;  /* heavy condensed: logos, names, callouts */
+  --font-hud: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; /* numerals, timers */
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* shape */
+  --edge: 3px solid var(--ink);
+  --radius: 3px;
+  --shadow: 0 6px 0 rgba(0, 0, 0, 0.55);
+  --shadow-pressed: 0 1px 0 rgba(0, 0, 0, 0.55);
+  --touch: 44px;       /* minimum touch target */
+
+  /* motion */
+  --t-fast: 80ms;
+  --t-med: 160ms;
+}
