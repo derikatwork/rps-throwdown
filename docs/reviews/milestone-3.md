@@ -82,7 +82,7 @@ The dips are now shallow, under a 10% change in brightness, and at least a secon
 
 The bot picks at the start of each pick phase and holds its move in a React ref until the throw. The move stays out of the DOM, so milestone 2's R4 holds, but anyone with devtools can read the ref. They could also read the RNG seed and predict every later move. Any bot that runs in the browser has this problem.
 
-The fix is the server running the rounds, which is option 1 of milestone 2's R2 and still needs your decision before milestone 7.
+The fix is the server running the rounds, which is option 1 of milestone 2's R2. That option has been chosen, and the plan is in [`docs/design/server-rounds.md`](../design/server-rounds.md).
 
 ### R3. The pick timer keeps running in a hidden tab (Info, Accept)
 

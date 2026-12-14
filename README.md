@@ -97,6 +97,7 @@ e2e/                   Playwright: full matches on desktop and phone (milestone 
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
+docs/design/           plans for later milestones, such as server-run rounds
 .github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
 ```
 
