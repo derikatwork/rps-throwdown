@@ -9,8 +9,8 @@ Built milestone by milestone, following the build order in the spec.
 | # | Milestone | State |
 |---|---|---|
 | 1 | Scaffold and engine | Done |
-| 2 | The rig and two fighters | Done: ready for review |
-| 3 | Two stages and the arena | Not started |
+| 2 | The rig and two fighters | Done |
+| 3 | Two stages and the arena | Done: ready for review |
 | 4 | Remaining six fighters and stages | Not started |
 | 5 | Specials | Not started |
 | 6 | Finishers | Not started |
@@ -38,7 +38,21 @@ npm test
 npm run build
 ```
 
-`npm run dev` serves the app at http://localhost:5173. At milestone 2 it opens the **rig lab**, a test bench for the fighters:
+The end-to-end tests play full matches in Chromium against the production build. The first time, install the browser:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run e2e
+```
+
+`npm run dev` serves the app at http://localhost:5173: title, fighter select, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
+
+### Rig lab
+
+http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighters from milestone 2:
 
 - Rei and Nok face each other at full size, with Nok mirrored on the right.
 - **Hand** switches both lead hands between strike (fist), guard (open palm) and grapple (two fingers).
@@ -59,6 +73,7 @@ src/
     resolve.ts   who beats whom
     engine.ts    match state: rounds, health, ties, the perfect condition, the Opponent interface
     bots.ts      CPU opponent: tiers, pattern model, personalities, handles
+    round.ts     the arena's round flow as a pure state machine (milestone 3)
     *.test.ts    unit tests
     fighter.ts   the Fighter record type and unlock rules (milestone 2)
   fighters/      fighter art on the shared rig (milestone 2)
@@ -66,16 +81,23 @@ src/
     rig.css      arm rotation, pump, mirroring, silhouettes, reduced motion
     rei.tsx      Rei Tamura: record and art
     nok.tsx      Nok Chaiyo: record and art
-    index.ts     ROSTER and entryById
-  lab/           rig lab, the milestone 2 test bench
+    index.ts     ROSTER, findEntry and entryById
+  stages/        stage art, one component each (milestone 3)
+    HallOfTheShrine.tsx, RooftopStadium.tsx
+    stages.css   petal drift, floodlight flicker, reduced motion
+    index.ts     STAGES, findStage and stageById
+  screens/       Title, Select, Arena and Result (milestone 3)
+    Arena.tsx    the split-diagonal arena, HUD and round clock
+  lab/           rig lab, the milestone 2 test bench (at #lab)
   styles/
     tokens.css   palette, type and sizing tokens
     arcade.css   base styles
-  App.tsx        shows the rig lab until the screens arrive
+  App.tsx        screen flow: title, select, arena, result
+e2e/                   Playwright: full matches on desktop and phone (milestone 3)
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
-.github/workflows/     CI: typecheck, tests and build on every pull request
+.github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
 ```
 
 Fonts (Anton for display, Space Mono for the HUD) are self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles, fonts and connections. The dev server leaves it out, because hot reloading needs inline scripts.
@@ -100,3 +122,16 @@ Milestone 2 (the rig and fighter records):
 - **"One shadow tone per fill"** means each of the four palette colours may have exactly one darker tone: the same colour at 80% brightness. With white and near-black, that makes ten colours per fighter, and a test rejects any other colour in the rendered SVG.
 - **Pump timing** is 420 ms per pump and three pumps, 1.26 s in total. The spec says three pumps but not how fast. It is set once in `RIG.pump` and reaches the CSS through custom properties, so the arena can time the throw from `PUMP_TOTAL_MS`.
 - **Nok's rope hand wraps** sit on the forearm, up to the wrist, because the hand itself must be the shared one.
+
+Milestone 3 (stages and the arena):
+
+- **The CPU is always Novice** for now. Tiers scale with the account's match count, and there are no accounts until milestone 7.
+- **The CPU's handle always carries a "CPU" tag**, so it can't pass for a player (review R3). The big "scores" callout just says "CPU scores", because a long handle wraps on a phone.
+- **Timings:** round intro 1.1 s, pick timer 5 s, pumps 1.26 s, reveal 0.9 s, impact 1.2 s, then 1.9 s on the final callout before the result screen. They are set in `ARENA_TIMING` and `RIG.pump`.
+- **The callouts** read Strike, Guard, Grapple across the three pumps, then Throw! on the reveal, following the spec's "strike — guard — grapple — throw".
+- **The CPU decides** as each pick phase opens, from completed exchanges only. It then "thinks" for its delay before showing Locked in. Its move stays out of the rendered state until the throw (review R4).
+- **Health and the round counter change at the impact**, not at the throw, so the reveal doesn't give the result away.
+- **The winner's special** (step 6 of the round sequence) arrives with milestone 5. Until then the loser takes the hit-stun flash and loses a segment.
+- **The split:** the player's home stage is on the left and the CPU's on the right. The seam runs from 56% of the width at the top to 44% at the bottom.
+- **The arena frame is never wider than 2.3 times its height.** With `xMidYMid slice`, a wider frame would crop the ground line at y=460 off the bottom, so wider screens get dark bars at the sides.
+- **The floodlight flicker is kept shallow**, with dips at least a second apart, to stay well clear of photosensitive-seizure limits. With reduced motion turned on, it stops.

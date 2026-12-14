@@ -1,4 +1,5 @@
-# Typecheck, test and build every pull request and every push to main (review Q2).
+# Typecheck, test and build every pull request and every push to main (review Q2),
+# then play full matches in Chromium on desktop and phone sizes (milestone 3).
 name: CI
 
 on:
@@ -29,3 +30,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e

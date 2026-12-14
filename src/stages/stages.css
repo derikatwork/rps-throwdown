@@ -1,0 +1,39 @@
+/* Stage art fills its box and crops to keep the 16:9 canvas (xMidYMid slice). */
+.stage-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Hall of the Shrine: petals drift down and to the right, turning as they go. */
+.petal {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: stage-petal var(--dur, 14s) linear var(--delay, 0s) infinite;
+}
+@keyframes stage-petal {
+  0% { transform: translate(-60px, -40px) rotate(0deg); opacity: 0; }
+  8% { opacity: 1; }
+  50% { transform: translate(140px, 170px) rotate(200deg); }
+  85% { opacity: 1; }
+  100% { transform: translate(330px, 380px) rotate(420deg); opacity: 0; }
+}
+
+/* Rooftop Stadium: each floodlight cone dips twice per cycle on its own rhythm.
+   The dips are shallow (under a 10% change in brightness) and at least a second apart,
+   well inside the photosensitive-seizure limit of three flashes a second. */
+.flood { animation: stage-flicker var(--dur, 5s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes stage-flicker {
+  0%, 100% { opacity: 0.9; }
+  31% { opacity: 0.76; }
+  33% { opacity: 0.9; }
+  72% { opacity: 0.8; }
+  74% { opacity: 0.9; }
+}
+
+/* A paused stage (the finisher's time freeze, milestone 6) and reduced motion both hold still. */
+.stage--paused .petal,
+.stage--paused .flood { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .petal, .flood { animation: none; }
+}

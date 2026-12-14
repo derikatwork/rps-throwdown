@@ -1,0 +1,344 @@
+/* ---------------------------------------------------------------- layout */
+.arena {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 300px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: var(--ink);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------------- HUD */
+.hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  background: var(--ink-2);
+  border-bottom: 3px solid var(--ink-3);
+}
+.hud-side { min-width: 0; }
+.hud-side--right { text-align: right; }
+.hud-name {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: clamp(15px, 3.8vw, 26px);
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-tag {
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: clamp(9px, 2.3vw, 12px);
+  color: var(--bone-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hud-ready { display: block; color: var(--signal); }
+
+/* Health: three chunky segments that drain toward the centre on both sides. */
+.hp { display: flex; gap: 5px; margin-top: 6px; width: min(100%, 240px); }
+.hp--left { flex-direction: row-reverse; } /* segment 0, nearest the centre, sits on the right */
+.hp--right { margin-left: auto; }
+.hp-seg {
+  position: relative;
+  flex: 1;
+  height: clamp(12px, 2.6vw, 20px);
+  border: 2px solid var(--bone);
+  background: var(--ink);
+  transform: skewX(-16deg);
+}
+.hp--right .hp-seg { transform: skewX(16deg); }
+.hp-fill { position: absolute; inset: 2px; background: var(--signal); }
+.hp-seg[data-lost='true'] .hp-fill { animation: hp-shatter 650ms ease-in forwards; }
+.hp-seg[data-lost='true']::before,
+.hp-seg[data-lost='true']::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  top: 30%;
+  left: 40%;
+  background: var(--danger);
+  opacity: 0;
+  animation: hp-shard 650ms ease-out;
+}
+.hp-seg[data-lost='true']::after { --shard-x: 16px; --shard-y: 12px; animation-delay: 40ms; }
+@keyframes hp-shatter {
+  0% { background: var(--bone); transform: none; opacity: 1; }
+  15% { background: var(--danger); transform: scale(1.12); }
+  100% { background: var(--danger); transform: translateY(8px) rotate(14deg) scale(0.3); opacity: 0; }
+}
+@keyframes hp-shard {
+  0% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translate(var(--shard-x, -18px), var(--shard-y, -14px)) rotate(120deg); }
+}
+
+.hud-center { display: grid; justify-items: center; gap: 4px; min-width: 70px; }
+.hud-round {
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: clamp(9px, 2.2vw, 11px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone-dim);
+  white-space: nowrap;
+}
+.hud-timer {
+  position: relative;
+  min-width: 2.2em;
+  padding: 2px 8px 9px;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: clamp(24px, 6.4vw, 38px);
+  line-height: 1;
+  text-align: center;
+  color: var(--bone);
+  background: var(--ink);
+  border: 3px solid var(--bone);
+  border-radius: 10px;
+}
+.hud-timer i {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 3px;
+  height: 4px;
+  background: var(--signal);
+  transform-origin: left center;
+}
+.hud-timer--on i { animation: pick-timer var(--pick-s, 5s) linear forwards; }
+.hud-timer--held i { animation-play-state: paused; }
+.hud-timer--low { color: var(--danger); border-color: var(--danger); }
+/* Between rounds the timer is shown at full time but dimmed, so it doesn't read as running. */
+.hud-timer--idle { opacity: 0.45; }
+@keyframes pick-timer { to { transform: scaleX(0); } }
+
+/* ----------------------------------------------------------------- stage */
+/* The frame is never wider than 2.3× its height, so the ground line (y=460 of 540)
+   stays on screen with xMidYMid slice; wider screens get dark side bars. */
+.arena-stage {
+  position: relative;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: #07060d;
+}
+.arena-frame {
+  --s: max(calc(100cqw / 960), calc(100cqh / 540));
+  --ground: calc(50cqh + 190 * var(--s));
+  --fig-h: min(calc(290 * var(--s)), 64cqw, 80cqh);
+  position: relative;
+  container-type: size;
+  width: min(100cqw, 230cqh);
+  height: 100cqh;
+  overflow: hidden;
+  isolation: isolate;
+}
+.arena-world { position: absolute; inset: 0; }
+.arena-world--left { clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%); }
+.arena-world--right { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%); }
+.arena-seam { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.arena-seam line { stroke: var(--bone); stroke-width: 3; opacity: 0.8; vector-effect: non-scaling-stroke; }
+.arena-seam .seam-flash { animation: seam-flash 650ms ease-out; }
+@keyframes seam-flash {
+  0% { stroke: #ffffff; stroke-width: 16; opacity: 1; }
+  100% { stroke-width: 3; opacity: 0.8; }
+}
+
+/* Fighters stand on the stage's ground line and face each other across the seam. */
+.arena-fighter {
+  position: absolute;
+  top: calc(var(--ground) - var(--fig-h) * 210 / 220);
+  height: var(--fig-h);
+  aspect-ratio: 150 / 220;
+}
+.arena-fighter--player { right: calc(50% + 1.5cqw); }
+.arena-fighter--opponent { left: calc(50% + 1.5cqw); }
+.arena-fighter--hit { animation: hit-shake 420ms ease-out; }
+.arena-fighter--hit .fig-svg { animation: hit-flash 420ms linear; }
+@keyframes hit-shake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -7px 0; }
+  40% { translate: 6px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 2px 0; }
+}
+@keyframes hit-flash {
+  0% { filter: brightness(2.6) saturate(0.2); }
+  30% { filter: none; }
+  55% { filter: brightness(2.2) saturate(0.3); }
+  100% { filter: none; }
+}
+
+/* The throw, named in text as well as shown by the hand. */
+.arena-pick {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: -0.6em;
+  text-align: center;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: clamp(18px, 4.2cqw, 34px);
+  color: var(--signal);
+  text-shadow: 0 3px 0 var(--ink), 0 0 14px rgba(0, 0, 0, 0.7);
+  animation: callout-stamp 300ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.arena-pick small {
+  display: block;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: 0.42em;
+  letter-spacing: 0.2em;
+  color: var(--bone);
+}
+
+.arena-callout {
+  position: absolute;
+  top: 7%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  font-size: clamp(32px, 10cqw, 96px);
+  line-height: 1;
+  color: var(--bone);
+  text-shadow: 0 5px 0 var(--ink), 0 0 30px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+  animation: callout-stamp 380ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.arena[data-phase='pumping'] .arena-callout,
+.arena[data-phase='reveal'] .arena-callout { color: var(--signal); }
+@keyframes callout-stamp {
+  from { scale: 1.7; opacity: 0; }
+  to { scale: 1; opacity: 1; }
+}
+
+/* ----------------------------------------------------- status and throws */
+.arena-status {
+  min-height: 2.9em;
+  padding: 6px 12px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: clamp(11px, 2.9vw, 14px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--bone-dim);
+  background: var(--ink);
+}
+
+.throws {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: var(--ink-2);
+  border-top: 3px solid var(--ink-3);
+}
+.throw-btn {
+  position: relative;
+  min-height: clamp(64px, 11dvh, 96px);
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  align-items: center;
+  padding: 6px 4px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: clamp(15px, 4vw, 22px);
+  color: var(--ink);
+  background: var(--bone);
+  border: var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform var(--t-fast) ease, box-shadow var(--t-fast) ease, background var(--t-med), opacity var(--t-med);
+}
+.throw-icon { width: clamp(24px, 6vw, 40px); height: auto; }
+.throw-btn kbd {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  padding: 0 5px;
+  font-family: var(--font-hud);
+  font-weight: 700;
+  font-size: 11px;
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.6;
+}
+.throw-btn[aria-disabled='false']:active { transform: translateY(5px); box-shadow: var(--shadow-pressed); }
+.throw-btn[aria-disabled='true'] { opacity: 0.45; cursor: default; box-shadow: none; }
+.throw-btn[aria-pressed='true'] {
+  opacity: 1;
+  background: var(--signal);
+  transform: translateY(5px);
+  box-shadow: var(--shadow-pressed);
+}
+.throw-btn:focus-visible { outline: 3px solid var(--cool); outline-offset: 3px; }
+/* Short screens (a phone on its side): the stage needs the height, so the HUD, status
+   line and buttons go compact and each button lays its icon beside its name. */
+@media (max-height: 500px) {
+  .hud { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; gap: 8px; }
+  .hud-name { font-size: 16px; }
+  .hud-tag { font-size: 9px; }
+  .hud-ready { display: inline; margin-left: 0.6em; }
+  .hp { margin-top: 3px; }
+  .hp-seg { height: 10px; }
+  .hud-timer { font-size: 22px; padding: 1px 6px 6px; border-width: 2px; }
+  .arena-status { min-height: 0; padding: 3px 12px; font-size: 11px; }
+  .throws { padding-top: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+  .throw-btn {
+    min-height: 48px;
+    grid-template-rows: none;
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 8px;
+    font-size: 17px;
+  }
+  .throw-icon { width: 22px; }
+}
+
+@media (hover: hover) {
+  .throw-btn[aria-disabled='false']:hover { background: var(--signal); }
+}
+
+/* --------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .hp-seg[data-lost='true'] .hp-fill { animation: none; opacity: 0; }
+  .hp-seg[data-lost='true']::before,
+  .hp-seg[data-lost='true']::after { animation: none; }
+  .hud-timer--on i { animation: none; }
+  .arena-seam .seam-flash { animation: none; stroke-width: 6; stroke: #ffffff; }
+  .arena-fighter--hit { animation: none; }
+  .arena-fighter--hit .fig-svg { animation: none; filter: brightness(1.5) saturate(0.5); }
+  .arena-callout, .arena-pick { animation: none; }
+}
+
+/* Forced colours (review Q8). Backgrounds are replaced with the system Canvas colour,
+   which would make full and empty health segments look the same, so the fill keeps a
+   system colour of its own. The callouts sit over stage art, which keeps its colours,
+   so they keep theirs too rather than getting a backplate over the pick tags. */
+@media (forced-colors: active) {
+  .hp-fill,
+  .hud-timer i {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .hp-seg[data-lost='true'] .hp-fill { opacity: 0; }
+  .arena-callout,
+  .arena-pick { forced-color-adjust: none; }
+}
