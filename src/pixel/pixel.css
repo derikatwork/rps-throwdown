@@ -53,14 +53,71 @@
   74% { opacity: 0.9; }
 }
 
+/* Beach at Sundown: the surf rolls in and out a pixel at a time. */
+.px-surf { animation: px-surf var(--dur, 6s) steps(6, end) var(--delay, 0s) infinite alternate; }
+@keyframes px-surf { to { transform: translate(-6px, 1px); } }
+
+/* Neon District: rain slides down one row of its pattern and repeats seamlessly, and the
+   signs dip like the floodlights: at least two seconds apart, and shallow enough that even
+   the brightest sign (yellow) changes by under 0.1 in relative luminance, so no dip counts
+   as a flash. */
+.px-rain { animation: px-rain 0.35s steps(5, end) infinite; }
+@keyframes px-rain { to { transform: translate(-5px, 15px); } }
+.px-neon { animation: px-neon var(--dur, 6s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes px-neon {
+  0%, 100% { opacity: 1; }
+  40% { opacity: 0.9; }
+  42% { opacity: 1; }
+  77% { opacity: 0.92; }
+  79% { opacity: 1; }
+}
+
+/* Harbour Loft: the junk boat crosses the window a pixel at a time, then comes round again. */
+.px-boat { animation: px-boat 70s steps(146, end) infinite; }
+@keyframes px-boat {
+  from { transform: translate(-66px, 0); }
+  to { transform: translate(80px, 0); }
+}
+
+/* Tatami Hall: dust motes drift down through the light and fade. */
+.px-mote { animation: px-mote var(--dur, 22s) steps(30, end) var(--delay, 0s) infinite; }
+@keyframes px-mote {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(12px, 18px); opacity: 0; }
+}
+
+/* The Dohyo: the corner tassels sway a pixel either way. */
+.px-tassel { animation: px-tassel var(--dur, 4.5s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes px-tassel {
+  0%, 100% { transform: none; }
+  25% { transform: translate(1px, 0); }
+  50% { transform: none; }
+  75% { transform: translate(-1px, 0); }
+}
+
+/* Backwater Temple: each lamp flame jumps a pixel on its own rhythm. No brightness
+   change, so a row of flames never adds up to a flash. */
+.px-flame { animation: px-flame var(--dur, 2s) steps(1, end) var(--delay, 0s) infinite; }
+@keyframes px-flame {
+  0%, 100% { transform: none; }
+  30% { transform: translate(0, -1px); }
+  55% { transform: none; }
+  70% { transform: translate(0, -1px); }
+  85% { transform: none; }
+}
+
 /* A paused stage (the finisher's time freeze, milestone 6) and reduced motion both hold still. */
-.stage--paused :is(.px-petal, .px-flood) { animation-play-state: paused; }
+.stage--paused :is(.px-petal, .px-flood, .px-surf, .px-rain, .px-neon, .px-boat, .px-mote, .px-tassel, .px-flame) {
+  animation-play-state: paused;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pfig-body[data-breath='0'],
   .pfig-body[data-breath='1'],
   .pfig-arms,
   .pfig[data-state='pump'] .pfig-arm { animation: none; }
-  .px-petal { animation: none; opacity: 0; }
-  .px-flood { animation: none; }
+  .px-petal, .px-mote { animation: none; opacity: 0; }
+  .px-flood, .px-surf, .px-rain, .px-neon, .px-boat, .px-tassel, .px-flame { animation: none; }
 }

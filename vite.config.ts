@@ -31,6 +31,12 @@ function contentSecurityPolicy(): Plugin {
 
 export default defineConfig({
   plugins: [react(), contentSecurityPolicy()],
+  build: {
+    // Most of the bundle is the generated pixel art in src/pixel/data: eight fighters and eight
+    // stages, about 245 kB raw and 56 kB gzipped, which the select screen shows all at once.
+    // The limit sits just above today's size, so a jump still warns.
+    chunkSizeWarningLimit: 700,
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,tsx}'],

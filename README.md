@@ -1,6 +1,6 @@
 # Rock Paper Scissors Throwdown
 
-![Rei Tamura, in a white gi on the Hall of the Shrine, throws paper and beats Nok Chaiyo's rock on the Rooftop Stadium. "YOU SCORE" is stamped across the split arena.](docs/screenshots/arena.png)
+![Rei Tamura, in a white gi on the Hall of the Shrine, throws rock and beats Mei Lin Fok's scissors in the Harbour Loft, where a junk boat sails past the window. "YOU SCORE" is stamped across the split arena.](docs/screenshots/arena.png)
 
 An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. First to three wins.
 
@@ -40,24 +40,24 @@ Win a match 3–0 without losing a health segment, and the match doesn't cut to 
 
 Eight original fighters, each built on a real martial art. The names and designs are invented for this game. Each fighter's move weighting comes from their art, so playing against a sumo wrestler feels different from playing against a Wing Chun fighter.
 
-| Fighter | Martial art | Home stage | Special | Finisher | How to get them | In the game |
-|---|---|---|---|---|---|---|
-| Rei Tamura | Shotokan Karate | Hall of the Shrine | Rising Sun | Thousand Fists | Starter, or win 2 matches | Playable |
-| Nok Chaiyo | Muay Thai | Rooftop Stadium | Eight Limbs | Ruin of the Ram | Starter, or win 3 matches | Playable |
-| Ji-woo Han | Taekwondo | Neon District | Thunder Axe | Storm of Nine | Starter, or win 4 matches | Milestone 4 |
-| Ana Beatriz Vilar | Capoeira | Beach at Sundown | Ginga Reversal | Wheel of the Moon | Win 5 matches | Milestone 4 |
-| Mei Lin Fok | Wing Chun | Harbour Loft | Chain Punch | Centerline Collapse | Win a match without losing a round | Milestone 4 |
-| Dmitri Volkov | Judo | Tatami Hall | Tenchi Throw | Mountain Falls | Win 3 matches in a row | Milestone 4 |
-| Ozeki Tetsuya | Sumo | The Dohyo | Tsuppari Wall | Immovable | Land 5 finishers | Milestone 4 |
-| Ravi Menon | Kalaripayattu | Backwater Temple | Serpent Strike | Coil of the Serpent | Beat every other fighter at least once | Milestone 4 |
+| Fighter | Martial art | Home stage | Special | Finisher | How to get them |
+|---|---|---|---|---|---|
+| Rei Tamura | Shotokan Karate | Hall of the Shrine | Rising Sun | Thousand Fists | Starter, or win 2 matches |
+| Nok Chaiyo | Muay Thai | Rooftop Stadium | Eight Limbs | Ruin of the Ram | Starter, or win 3 matches |
+| Ji-woo Han | Taekwondo | Neon District | Thunder Axe | Storm of Nine | Starter, or win 4 matches |
+| Ana Beatriz Vilar | Capoeira | Beach at Sundown | Ginga Reversal | Wheel of the Moon | Win 5 matches |
+| Mei Lin Fok | Wing Chun | Harbour Loft | Chain Punch | Centerline Collapse | Win a match without losing a round |
+| Dmitri Volkov | Judo | Tatami Hall | Tenchi Throw | Mountain Falls | Win 3 matches in a row |
+| Ozeki Tetsuya | Sumo | The Dohyo | Tsuppari Wall | Immovable | Land 5 finishers |
+| Ravi Menon | Kalaripayattu | Backwater Temple | Serpent Strike | Coil of the Serpent | Beat every other fighter at least once |
 
-Specials arrive in milestone 5 and finishers in milestone 6.
+All eight are in the game. Specials arrive in milestone 5 and finishers in milestone 6.
 
 ### Progression
 
 A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages, with the unlock condition and your progress printed underneath ("2 of 5 wins"). When a match unlocks someone, the result screen stops for a **NEW CHALLENGER** card. Unlocks are worked out on the server after each match, never in the browser.
 
-Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play Rei and Nok against a Novice CPU.
+Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play all eight fighters against a Novice CPU.
 
 ## Screenshots
 
@@ -66,7 +66,7 @@ These are taken from the game itself with `npm run screenshots`. They are docume
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/title.png" alt="The title screen: three pixel-art hands (rock, paper and scissors) above the words Rock Paper Scissors Throwdown, the rules in one line, and a Play button."></td>
-    <td width="50%"><img src="docs/screenshots/select.png" alt="Fighter select: Rei Tamura in front of the torii gate of the Hall of the Shrine, and Nok Chaiyo under the floodlights of the Rooftop Stadium, each with their art and special."></td>
+    <td width="50%"><img src="docs/screenshots/select.png" alt="Fighter select: eight cards in two rows of four, each fighter standing on their home stage with their name, martial art and special."></td>
   </tr>
   <tr>
     <td align="center">Title</td>
@@ -74,11 +74,15 @@ These are taken from the game itself with `npm run screenshots`. They are docume
   </tr>
 </table>
 
-<img src="docs/screenshots/sprites.png" alt="Sprite sheet: Rei and Nok, each in five frames: ready, rock, paper, scissors and win.">
+<img src="docs/screenshots/sprites.png" alt="Sprite sheet: all eight fighters, each in five frames: ready, rock, paper, scissors and win.">
 
-Every frame the two playable fighters can show: ready, the three throws, and the win pose.
+Every frame each fighter can show: ready, the three throws, and the win pose.
 
-<img src="docs/screenshots/phone.png" width="300" alt="The arena on a phone in portrait: the two fighters on their split stages, the PICK callout, and the Rock, Paper and Scissors buttons along the bottom.">
+<img src="docs/screenshots/lineup.png" alt="The eight fighters standing in a row, first in colour and then in solid black. Each black shape is different: a bun, a headband's tails, spiky hair, big curls, a long braid, a flat-top and beard, a sumo topknot over a heavy body, and a fist raised high.">
+
+The roster in colour and in solid black, as locked fighters will stand on the select screen. No two share a shape.
+
+<img src="docs/screenshots/phone.png" width="300" alt="The arena on a phone in portrait: Rei and Tetsuya on their split stages, their short names in the HUD, the PICK callout, and the Rock, Paper and Scissors buttons along the bottom.">
 
 On a phone, the arena fills the screen and the three throws sit under your thumb.
 
@@ -88,7 +92,7 @@ Each fighter is drawn as vector art on a shared rig, and each stage as a layered
 
 - Fighters become 62×90-pixel sprites in 15-bit colour, with a dark outline, light on the top-left edges and shade on the bottom-right.
 - Stages become 320×180-pixel scenes, cut down to 28 colours, with dithered gradients.
-- Moving parts, such as the cherry petals and the floodlight cones, are separate dithered layers.
+- Moving parts are separate layers: cherry petals, floodlight cones, rain and neon, surf, a boat crossing a window, dust motes, tassels and lamp flames.
 
 The game draws this pixel data as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
 
@@ -101,7 +105,7 @@ Built milestone by milestone, following the build order in the spec.
 | 1 | Scaffold and engine | Done |
 | 2 | The rig and two fighters | Done |
 | 3 | Two stages and the arena, and the 16-bit look | Done |
-| 4 | Remaining six fighters and stages | Not started |
+| 4 | Remaining six fighters and stages | Done |
 | 5 | Specials | Not started |
 | 6 | Finishers | Not started |
 | 7 | Supabase and auth | Not started |
@@ -150,19 +154,21 @@ To retake the screenshots in this README (also with that Chromium), run:
 npm run screenshots
 ```
 
-`npm run dev` serves the app at http://localhost:5173: title, fighter select, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
+`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
 
 ### Rig lab
 
 http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighters:
 
-- Rei and Nok face each other at full size, with Nok mirrored on the right.
+- Any two fighters face each other at full size, chosen with **Left fighter** and **Right fighter**. The right one is mirrored.
 - **Hand** switches both lead hands between strike (fist), guard (open palm) and grapple (two fingers).
 - **Arm** sets rest (48°), pump (three swings between 48° and 12°), throw (0°) or win (−46°).
 - **Silhouette** draws both in solid black, as locked fighters will appear.
 - **Vector source** swaps the 16-bit sprites for the vector art they are generated from.
-- **Play a round** runs the arena's timing: three pumps with closed fists, the picks shown on the throw, then Rei raises an arm.
+- **Play a round** runs the arena's timing: three pumps with closed fists, the picks shown on the throw, then the left fighter raises an arm.
 - Below, the same pair at 48, 96 and 160 px tall.
+- **The roster, in colour and in black:** all eight side by side, then as silhouettes, to compare their shapes.
+- **On every stage:** one fighter on all eight stages, standing where the arena puts the player and the opponent. **Whose row** picks the fighter, or **All** shows all 64 pairings.
 
 With reduced motion turned on in the OS, the pump and the idle breathing stop and the arm snaps between frames.
 
@@ -179,22 +185,24 @@ src/
     round.ts     the arena's round flow as a pure state machine (milestone 3)
     *.test.ts    unit tests
     fighter.ts   the Fighter record type and unlock rules (milestone 2)
-  fighters/      fighter art on the shared rig (milestone 2)
+  fighters/      fighter art on the shared rig (milestone 2; six more in milestone 4)
     rig.tsx      canvas anchors, arm states, colour rules, the shared hand(), <FighterRig> (vector)
     rig.css      arm rotation, pump, mirroring, silhouettes, reduced motion
-    rei.tsx      Rei Tamura: record and art
-    nok.tsx      Nok Chaiyo: record and art
+    rei.tsx      one file per fighter, with their record and art: rei, nok, jiwoo, ana,
+    ...          meilin, dmitri, tetsuya, ravi
     index.ts     ROSTER, findEntry and entryById
-  stages/        stage art, one component each (milestone 3)
-    HallOfTheShrine.tsx, RooftopStadium.tsx
-    stages.css   petal drift, floodlight flicker, reduced motion (vector)
+  stages/        stage art, one component per stage (milestone 3; six more in milestone 4)
+    HallOfTheShrine.tsx, RooftopStadium.tsx, NeonDistrict.tsx, BeachAtSundown.tsx,
+    HarbourLoft.tsx, TatamiHall.tsx, TheDohyo.tsx, BackwaterTemple.tsx
+    stages.css   each stage's motion (vector), and reduced motion
     index.ts     STAGES, findStage and stageById
   pixel/         the 16-bit art the game draws: sprites, stages and hand icons as SVG
     PixelArt.tsx <PixelFighter>, <PixelStage>, <StageLayer>, <HandIcon>
-    pixel.css    sprite frames, breathing, pumping, petals and flicker in whole steps
+    pixel.css    sprite frames, breathing, pumping and every stage's moving layers, in whole steps
     format.ts    the pixel data format and its decoder
     seam.ts      the arena's 1-pixel seam and the clip paths either side of it
     data/        generated by npm run pixelate; do not edit by hand
+    roster.test.ts  milestone 4's check: distinct silhouettes, every fighter legible on every stage
   screens/       Title, Select, Arena and Result (milestone 3)
     Arena.tsx    the split-diagonal arena, HUD and round clock
   lab/           rig lab, the fighters' test bench (at #lab)
@@ -204,7 +212,7 @@ src/
   App.tsx        screen flow: title, select, arena, result
 scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate)
 scripts/screenshots/   retakes the README screenshots (npm run screenshots)
-e2e/                   Playwright: full matches on desktop and phone (milestone 3)
+e2e/                   Playwright: full matches on desktop and phone, and the whole roster on select
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
@@ -212,6 +220,8 @@ docs/design/           the 16-bit art pipeline, and plans for later milestones s
 docs/screenshots/      the README screenshots (documentation only, not part of the build)
 .github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
 ```
+
+The build is about 565 kB of JavaScript (152 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. `vite.config.ts` sets the size warning just above that, so a jump still warns.
 
 The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles, fonts and connections. The dev server leaves it out, because hot reloading needs inline scripts.
 
@@ -256,3 +266,15 @@ The 16-bit look (requested after milestone 3; details in [docs/design/pixel-art.
 - **One pixel font** (Press Start 2P) replaces the spec's condensed display face and monospace, with hard pixel borders, bevels and drop shadows on the chrome.
 - **Rei has no headband.** A white gi with a red headband reads as a famous character from another game, so Rei's hair is tied back in a low bun with a navy tie, and the accent colour is navy.
 - **Motion moves in whole steps**, as sprite animation did. Hits flash once, and a lost health segment flashes once and breaks, so nothing comes near the three-flashes-a-second limit.
+
+Milestone 4 (the other six fighters and stages):
+
+- **All eight are open to everyone until accounts arrive.** The spec locks five of them behind unlock rules, but those need a server to count wins (milestones 7 and 8). Each fighter's record already carries its rule.
+- **"All eight silhouettes are distinct in black"** is tested, not just eyeballed. `src/pixel/roster.test.ts` measures how much each pair of standing sprites overlaps (intersection over union), at full size and at a quarter size, since the spec asks that no two read alike at thumbnail size. Every pair must stay at or under 0.8. The closest pair is Dmitri and Tetsuya, two big grapplers, at 0.73. Rei and Nok, approved in milestone 2, are at 0.71.
+- **"Every fighter is legible on every stage"** is tested too. Each fighter is placed where the arena puts them, on both sides of every stage. At least 40% of their pixels must differ clearly from the stage pixel behind them (a colour difference, ΔE76, of 30 or more). The lowest is Mei Lin on the Rooftop Stadium at 0.46; most are over 0.6. To get there, the Tatami Hall's walls were darkened, the Harbour Loft's walls painted green, and the Dohyo's crowd made cooler.
+- **Mei Lin's black jacket is a navy-black** (`#3a4158`), because a true black disappeared against the night stages.
+- **The Neon District's signs show pictures, not writing**: rings, a bowl, a star, music notes and a cup. The stages draw no lettering (their tests reject `<text>`), and marks drawn to look like a real script would read as nonsense to anyone who reads it.
+- **The Harbour Loft's boat sails behind the window frame.** Pixel layers can now have a window they show through (`data-px-clip`), so the boat is clipped to the window as it crosses.
+- **The fighter-select grid** is four across on wide screens and two across on phones. Cards in a row share the height of the tallest, since a long name runs to two lines.
+- **Each fighter record has a `shortName`**, the name they go by (Ji-woo, Mei Lin, Tetsuya), which the spec's `Fighter` type doesn't have. The HUD shows it on screens narrower than 600 px, where full names would be cut off. "Ozeki Tetsuya" would otherwise read as his rank.
+- **The neon signs dim very slightly**, so that even the brightest changes by less than 0.1 in relative luminance and no dip counts as a flash. The QA and red-team findings are in [the milestone 4 review](docs/reviews/milestone-4.md).

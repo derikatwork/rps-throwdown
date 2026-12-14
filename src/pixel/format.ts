@@ -48,6 +48,8 @@ export type StageOverlay = Readonly<{
   opacity?: number;
   colours: readonly string[];
   image: PixelImage;
+  /** A window the layer only shows through, in stage pixels: x, y, w, h. It stays put while the layer moves. */
+  clip?: readonly [number, number, number, number];
 }>;
 
 export type StagePixels = Readonly<{

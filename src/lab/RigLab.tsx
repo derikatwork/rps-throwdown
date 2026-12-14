@@ -1,11 +1,13 @@
-// Test bench: the rig, the shared hand poses and the arm states, on Rei and Nok, at
+// Test bench: the rig, the shared hand poses and the arm states, on any two fighters, at
 // several sizes. Shows the 16-bit sprites the game draws, or the vector source they are
-// generated from (npm run pixelate).
+// generated from (npm run pixelate). Below: the whole roster in colour and in black, and
+// every fighter on every stage where the arena stands them, for the legibility check.
 import { useEffect, useRef, useState } from 'react';
-import { entryById } from '../fighters';
-import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState } from '../fighters/rig';
+import { ROSTER, entryById } from '../fighters';
+import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
 import { MOVES, MOVE_NAME, type Move } from '../game/types';
-import { PixelFighter } from '../pixel/PixelArt';
+import { PixelFighter, PixelStage } from '../pixel/PixelArt';
+import { STAGES } from '../stages';
 import './lab.css';
 
 const MOVE_LABEL = MOVE_NAME;
@@ -15,9 +17,31 @@ const SIZES = [48, 96, 160] as const;
 
 type Sides = Readonly<{ left: ArmState; right: ArmState }>;
 
+/** One stage with the fighter standing where the arena puts each side. */
+function StageTile({ entry, stageId, name }: { entry: RosterEntry; stageId: string; name: string }) {
+  return (
+    <figure className="lab-tile">
+      <div className="lab-tile-art">
+        <PixelStage stageId={stageId} />
+        <div className="lab-tile-fighter lab-tile-fighter--left">
+          <PixelFighter entry={entry} side="left" />
+        </div>
+        <div className="lab-tile-fighter lab-tile-fighter--right">
+          <PixelFighter entry={entry} side="right" />
+        </div>
+      </div>
+      <figcaption>{name}</figcaption>
+    </figure>
+  );
+}
+
 export function RigLab() {
-  const rei = entryById('rei');
-  const nok = entryById('nok');
+  const [leftId, setLeftId] = useState('rei');
+  const [rightId, setRightId] = useState('nok');
+  // Whose row(s) the stage grid shows: one fighter, or the whole roster.
+  const [gridId, setGridId] = useState<string>('rei');
+  const left = entryById(leftId);
+  const right = entryById(rightId);
   const [move, setMove] = useState<Move>('strike');
   const [sides, setSides] = useState<Sides>({ left: 'rest', right: 'rest' });
   const [silhouette, setSilhouette] = useState(false);
@@ -61,7 +85,7 @@ export function RigLab() {
 
   const pose = hidden ? 'fist' : poseForMove(move);
   const rig = (side: 'left' | 'right', size?: number) => {
-    const entry = side === 'left' ? rei : nok;
+    const entry = side === 'left' ? left : right;
     const Fighter = vector ? FighterRig : PixelFighter;
     return (
       <Fighter
@@ -80,7 +104,7 @@ export function RigLab() {
       <header className="lab-head">
         <p className="eyebrow">Rig lab · {vector ? 'vector source' : '16-bit sprites'}</p>
         <h1 className="lab-title">
-          Rei <span>vs</span> Nok
+          {left.fighter.shortName} <span>vs</span> {right.fighter.shortName}
         </h1>
       </header>
 
@@ -88,25 +112,42 @@ export function RigLab() {
         <figure className="lab-fighter">
           <div className="lab-fighter-art">{rig('left')}</div>
           <figcaption>
-            <b>{rei.fighter.name}</b> {rei.fighter.art}
+            <b>{left.fighter.name}</b> {left.fighter.art}
           </figcaption>
         </figure>
         <figure className="lab-fighter lab-fighter--right">
           <div className="lab-fighter-art">{rig('right')}</div>
           <figcaption>
-            <b>{nok.fighter.name}</b> {nok.fighter.art}
+            <b>{right.fighter.name}</b> {right.fighter.art}
           </figcaption>
         </figure>
       </section>
 
       <p className="lab-readout" aria-live="polite">
-        {hidden ? 'Hands closed until the throw' : `${MOVE_LABEL[move]} (${POSE_LABEL[pose]})`} · Rei{' '}
-        {STATE_LABEL[sides.left]} · Nok {STATE_LABEL[sides.right]}
+        {hidden ? 'Hands closed until the throw' : `${MOVE_LABEL[move]} (${POSE_LABEL[pose]})`} · {left.fighter.shortName}{' '}
+        {STATE_LABEL[sides.left]} · {right.fighter.shortName} {STATE_LABEL[sides.right]}
         {silhouette ? ' · silhouette' : ''}
         {vector ? ' · vector source' : ''}
       </p>
 
       <section className="lab-controls" aria-label="Rig controls">
+        {(
+          [
+            ['Left', leftId, setLeftId],
+            ['Right', rightId, setRightId],
+          ] as const
+        ).map(([label, current, set]) => (
+          <div key={label} className="lab-group" role="group" aria-labelledby={`lab-${label}`}>
+            <span id={`lab-${label}`} className="eyebrow">
+              {label} fighter
+            </span>
+            {ROSTER.map((e) => (
+              <button key={e.fighter.id} type="button" className="chip chip--small" aria-pressed={current === e.fighter.id} onClick={() => set(e.fighter.id)}>
+                {e.fighter.shortName}
+              </button>
+            ))}
+          </div>
+        ))}
         <div className="lab-group" role="group" aria-labelledby="lab-hand">
           <span id="lab-hand" className="eyebrow">Hand</span>
           {MOVES.map((m) => (
@@ -152,6 +193,49 @@ export function RigLab() {
             <figcaption className="eyebrow">{h}px tall</figcaption>
           </figure>
         ))}
+      </section>
+
+      <section className="lab-roster" aria-labelledby="lab-roster-title">
+        <h2 id="lab-roster-title" className="eyebrow">
+          The roster, in colour and in black
+        </h2>
+        {[false, true].map((black) => (
+          <div key={String(black)} className="lab-roster-row">
+            {ROSTER.map((e) => (
+              <figure key={e.fighter.id} className="lab-roster-fighter">
+                <div className="lab-roster-art">
+                  <PixelFighter entry={e} silhouette={black} />
+                </div>
+                <figcaption>{e.fighter.shortName}</figcaption>
+              </figure>
+            ))}
+          </div>
+        ))}
+      </section>
+
+      <section className="lab-grid" aria-labelledby="lab-grid-title">
+        <h2 id="lab-grid-title" className="eyebrow">
+          On every stage, where the arena stands each side
+        </h2>
+        <div className="lab-group" role="group" aria-label="Whose row">
+          {ROSTER.map((e) => (
+            <button key={e.fighter.id} type="button" className="chip chip--small" aria-pressed={gridId === e.fighter.id} onClick={() => setGridId(e.fighter.id)}>
+              {e.fighter.shortName}
+            </button>
+          ))}
+          <button type="button" className="chip chip--small" aria-pressed={gridId === 'all'} onClick={() => setGridId('all')}>
+            All
+          </button>
+        </div>
+        <div className="lab-grid-rows">
+          {ROSTER.filter((e) => gridId === 'all' || e.fighter.id === gridId).map((e) => (
+            <div key={e.fighter.id} className="lab-grid-row" data-fighter={e.fighter.id}>
+              {STAGES.map((st) => (
+                <StageTile key={st.id} entry={e} stageId={st.id} name={`${e.fighter.shortName} · ${st.name}`} />
+              ))}
+            </div>
+          ))}
+        </div>
       </section>
     </main>
   );

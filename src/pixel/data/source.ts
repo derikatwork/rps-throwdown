@@ -2,4 +2,4 @@
 // change the vector art and run it again.
 
 /** The hash of the markup this data was made from (scripts/pixelate/sources.tsx). */
-export const PIXEL_SOURCE_HASH = '92e5aef3f1b1607b';
+export const PIXEL_SOURCE_HASH = '8382380a4952863c';

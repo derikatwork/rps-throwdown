@@ -1,5 +1,8 @@
 // The generated pixel art: complete for every fighter and stage, made from the vector art
 // as it is now, and drawn as plain SVG with no raster images.
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { sourceHash } from '../../scripts/pixelate/sources';
@@ -13,6 +16,7 @@ import { STAGE_PIXELS } from './data/stages';
 import { ARM_FRAMES, decode, type PixelImage } from './format';
 import { HandIcon, PixelFighter, PixelStage, StageLayer } from './PixelArt';
 
+const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'pixel.css'), 'utf8');
 const COLOUR = /^#[0-9a-f]{6}$/;
 const COLOUR_ALPHA = /^#[0-9a-f]{6}([0-9a-f]{2})?$/;
 /** On the 32-level-a-channel grid of 15-bit colour, as the generator snaps it. */
@@ -75,12 +79,33 @@ describe('generated pixel art', () => {
       expect(o.className).toMatch(/^px-[a-z-]+$/);
       for (const c of o.colours) expect(c).toMatch(COLOUR_ALPHA);
       expectValid(o.image, s.w, s.h, o.colours.length, 16);
+      if (o.clip) {
+        const [x, y, w, h] = o.clip;
+        expect(w > 0 && h > 0 && x >= 0 && y >= 0 && x + w <= s.w && y + h <= s.h, `${o.className} clip`).toBe(true);
+      }
     }
   });
 
-  it('keeps the stages animated: petals drift, floodlights flicker', () => {
+  it('keeps every stage animated, and every moving layer still when paused or for reduced motion', () => {
+    const paused = css.match(/\.stage--paused :is\(([^)]*)\)/)?.[1]?.split(', ') ?? [];
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const st of STAGES) {
+      const layers = new Set(STAGE_PIXELS[st.id]!.overlays.map((o) => o.className));
+      expect(layers.size, st.id).toBeGreaterThan(0);
+      for (const name of layers) {
+        expect(css, name).toMatch(new RegExp(`^\\.${name} \\{ animation: `, 'm'));
+        expect(paused, name).toContain(`.${name}`);
+        expect(reduced, name).toMatch(new RegExp(`\\.${name}[,\\s][^{]*\\{ animation: none`));
+      }
+    }
     expect(STAGE_PIXELS['hall-of-the-shrine']!.overlays.filter((o) => o.className === 'px-petal').length).toBeGreaterThan(5);
     expect(STAGE_PIXELS['rooftop-stadium']!.overlays.filter((o) => o.className === 'px-flood')).toHaveLength(4);
+  });
+
+  it('keeps the harbour boat inside the window it sails past', () => {
+    const boat = STAGE_PIXELS['harbour-loft']!.overlays.find((o) => o.className === 'px-boat')!;
+    // The window is drawn at 300,92 360×236 in stage units, a third of that in pixels.
+    expect(boat.clip).toEqual([100, 31, 120, 79]);
   });
 
   it('has hand icons in every fighter skin and a neutral one', () => {
@@ -123,14 +148,14 @@ describe('drawing it', () => {
     expect(html).not.toContain('Rei Tamura');
   });
 
-  it('gives each stage instance its own dither pattern ids', () => {
+  it.each(['hall-of-the-shrine', 'harbour-loft'])('gives each %s instance its own pattern and clip ids', (stageId) => {
     const html = renderToStaticMarkup(
       <svg>
-        <StageLayer stageId="hall-of-the-shrine" />
-        <StageLayer stageId="hall-of-the-shrine" />
+        <StageLayer stageId={stageId} />
+        <StageLayer stageId={stageId} />
       </svg>,
     );
-    const ids = [...html.matchAll(/<pattern id="([^"]+)"/g)].map((m) => m[1]);
+    const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
     for (const m of html.matchAll(/url\(#([^)]+)\)/g)) expect(ids).toContain(m[1]);

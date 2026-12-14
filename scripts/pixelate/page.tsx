@@ -110,6 +110,8 @@ const OVERLAY_MARGIN = 16;
  * pixelated on their own, keeping their timing (style) so CSS can move them.
  * data-px-alpha: "N" rounds alpha to N steps; "dither A" shows pixels at alpha A, fewer
  * of them where the layer is fainter. Default: each pixel fully there or fully clear.
+ * data-px-clip: "x y w h" in stage units, a window the layer only shows through (a boat
+ * seen through a window). The layer is drawn in full; the game clips it as it moves.
  */
 async function stagePixels(stage: (typeof STAGES)[number]): Promise<StagePixels> {
   const doc = new DOMParser().parseFromString(stageSource(stage), 'image/svg+xml');
@@ -130,10 +132,15 @@ async function stagePixels(stage: (typeof STAGES)[number]): Promise<StagePixels>
     const mode: OverlayAlpha = kind === 'dither' ? { kind: 'dither', alpha: Number(value) } : { kind: 'levels', levels: Number(kind) };
     const style = el.getAttribute('style');
     const opacity = el.getAttribute('opacity');
+    const clip = el.getAttribute('data-px-clip');
     // Draw this layer alone, at full strength: the game applies its opacity and animation.
     layerDoc.documentElement.setAttribute('visibility', 'hidden');
     el.setAttribute('visibility', 'visible');
-    for (const attr of ['class', 'style', 'opacity', 'data-px', 'data-px-alpha']) el.removeAttribute(attr);
+    // Clip shapes inherit visibility too, and a hidden one clips everything away.
+    layerDoc.querySelectorAll('clipPath, mask').forEach((n) => n.setAttribute('visibility', 'visible'));
+    // A layer with its own window is drawn whole, without the clips round it: the game clips it.
+    if (clip) for (let a = el.parentElement; a; a = a.parentElement) a.removeAttribute('clip-path');
+    for (const attr of ['class', 'style', 'opacity', 'data-px', 'data-px-alpha', 'data-px-clip']) el.removeAttribute(attr);
     // With a margin round the stage: a layer can start off screen and move in.
     const m = OVERLAY_MARGIN;
     const unit = STAGE.width / STAGE_PX.w;
@@ -147,6 +154,7 @@ async function stagePixels(stage: (typeof STAGES)[number]): Promise<StagePixels>
       ...(opacity ? { opacity: Number(opacity) } : {}),
       colours: q.colours,
       image: { ...img, x: img.x - m, y: img.y - m },
+      ...(clip ? { clip: clip.split(' ').map((v) => Math.round(Number(v) / unit)) as [number, number, number, number] } : {}),
     });
   }
 

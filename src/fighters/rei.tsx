@@ -7,6 +7,7 @@ import { offHand, type FighterArt } from './rig';
 export const rei: Fighter = Object.freeze({
   id: 'rei',
   name: 'Rei Tamura',
+  shortName: 'Rei',
   art: 'Shotokan Karate',
   stageId: 'hall-of-the-shrine',
   palette: Object.freeze({ primary: '#eee8da', secondary: '#2a2733', skin: '#e2b088', accent: '#2f5fbf' }),

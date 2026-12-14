@@ -31,6 +31,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Narrow screens show the name each fighter goes by, so "Ozeki Tetsuya" reads as Tetsuya
+   rather than being cut to his rank. */
+.hud-name-short { display: none; }
+@media (max-width: 599px) {
+  .hud-name-full { display: none; }
+  .hud-name-short { display: inline; }
+}
 .hud-tag {
   margin-top: 4px;
   font-family: var(--font-hud);

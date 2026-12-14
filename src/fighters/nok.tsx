@@ -7,6 +7,7 @@ import { offHand, type FighterArt } from './rig';
 export const nok: Fighter = Object.freeze({
   id: 'nok',
   name: 'Nok Chaiyo',
+  shortName: 'Nok',
   art: 'Muay Thai',
   stageId: 'rooftop-stadium',
   palette: Object.freeze({ primary: '#d1232f', secondary: '#f3cf5f', skin: '#a8734a', accent: '#2f6fe0' }),

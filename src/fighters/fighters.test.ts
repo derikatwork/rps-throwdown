@@ -35,18 +35,39 @@ describe('roster', () => {
     expect(Object.isFrozen(f)).toBe(true);
   });
 
-  it('matches the spec for the first two starters', () => {
-    const rei = entryById('rei').fighter;
-    const nok = entryById('nok').fighter;
-    expect([rei.name, rei.art, rei.stageId]).toEqual(['Rei Tamura', 'Shotokan Karate', 'hall-of-the-shrine']);
-    expect([nok.name, nok.art, nok.stageId]).toEqual(['Nok Chaiyo', 'Muay Thai', 'rooftop-stadium']);
-    expect([rei.special.label, rei.special.kind, rei.finisher.label]).toEqual(['Rising Sun', 'shockwave', 'Thousand Fists']);
-    expect([nok.special.label, nok.special.kind, nok.finisher.label]).toEqual(['Eight Limbs', 'burst', 'Ruin of the Ram']);
-    // "Rei, Nok and Ji-woo unlock after 2 wins, 3 wins and 4 wins respectively if not chosen first."
-    expect(rei.unlock).toEqual({ kind: 'starter', winsIfNotChosen: 2 });
-    expect(nok.unlock).toEqual({ kind: 'starter', winsIfNotChosen: 3 });
-    // Striking arts lead with attacks.
-    expect(rei.personality).toBe('striker');
-    expect(nok.personality).toBe('striker');
+  // The roster table in SPEC.md: name, art, home stage, special, finisher, unlock rule,
+  // and the CPU personality from the personality table.
+  const SPEC = [
+    ['rei', 'Rei Tamura', 'Shotokan Karate', 'hall-of-the-shrine', 'Rising Sun', 'shockwave', 'Thousand Fists', { kind: 'starter', winsIfNotChosen: 2 }, 'striker'],
+    ['nok', 'Nok Chaiyo', 'Muay Thai', 'rooftop-stadium', 'Eight Limbs', 'burst', 'Ruin of the Ram', { kind: 'starter', winsIfNotChosen: 3 }, 'striker'],
+    ['jiwoo', 'Ji-woo Han', 'Taekwondo', 'neon-district', 'Thunder Axe', 'arc', 'Storm of Nine', { kind: 'starter', winsIfNotChosen: 4 }, 'striker'],
+    ['ana', 'Ana Beatriz Vilar', 'Capoeira', 'beach-at-sundown', 'Ginga Reversal', 'arc', 'Wheel of the Moon', { kind: 'totalWins', n: 5 }, 'evasive'],
+    ['meilin', 'Mei Lin Fok', 'Wing Chun', 'harbour-loft', 'Chain Punch', 'rapid', 'Centerline Collapse', { kind: 'perfectWins', n: 1 }, 'structure'],
+    ['dmitri', 'Dmitri Volkov', 'Judo', 'tatami-hall', 'Tenchi Throw', 'slam', 'Mountain Falls', { kind: 'winStreak', n: 3 }, 'grappler'],
+    ['tetsuya', 'Ozeki Tetsuya', 'Sumo', 'the-dohyo', 'Tsuppari Wall', 'ground', 'Immovable', { kind: 'finishersLanded', n: 5 }, 'pressure'],
+    ['ravi', 'Ravi Menon', 'Kalaripayattu', 'backwater-temple', 'Serpent Strike', 'lunge', 'Coil of the Serpent', { kind: 'beatAll' }, 'grappler'],
+  ] as const;
+
+  it('has all eight fighters from the spec, starters first', () => {
+    expect(ROSTER.map((e) => e.fighter.id)).toEqual(SPEC.map((row) => row[0]));
+    expect(ROSTER.filter((e) => e.fighter.unlock.kind === 'starter').map((e) => e.fighter.id)).toEqual(['rei', 'nok', 'jiwoo']);
+  });
+
+  it.each(SPEC)('%s matches the spec', (id, name, art, stageId, special, kind, finisher, unlock, personality) => {
+    const f = entryById(id).fighter;
+    expect([f.name, f.art, f.stageId]).toEqual([name, art, stageId]);
+    expect([f.special.label, f.special.kind, f.finisher.label]).toEqual([special, kind, finisher]);
+    expect(f.unlock).toEqual(unlock);
+    expect(f.personality).toBe(personality);
+  });
+
+  it('gives every fighter a short name from their full name, for the HUD on a phone', () => {
+    expect(ROSTER.map((e) => e.fighter.shortName)).toEqual(['Rei', 'Nok', 'Ji-woo', 'Ana', 'Mei Lin', 'Dmitri', 'Tetsuya', 'Ravi']);
+    for (const { fighter } of ROSTER) expect(fighter.name.split(' ')).toEqual(expect.arrayContaining(fighter.shortName.split(' ')));
+  });
+
+  it('gives every fighter a different home stage and a different look', () => {
+    expect(new Set(ROSTER.map((e) => e.fighter.stageId)).size).toBe(ROSTER.length);
+    expect(new Set(ROSTER.map((e) => JSON.stringify(e.fighter.palette))).size).toBe(ROSTER.length);
   });
 });

@@ -1,4 +1,5 @@
-// A sprite sheet for the README: each fighter ready, throwing each hand, and winning.
+// Sheets for the README: each fighter ready, throwing each hand, and winning; and the
+// roster lined up in colour and in solid black, as locked fighters appear.
 import { createRoot } from 'react-dom/client';
 import '@fontsource/press-start-2p/latin-400.css';
 import '../../src/styles/tokens.css';
@@ -15,6 +16,34 @@ const FRAMES: ReadonlyArray<readonly [label: string, state: ArmState, pose: Hand
   ['Scissors', 'throw', 'fingers'],
   ['Win', 'win', 'fist'],
 ];
+
+function Sheets() {
+  return (
+    <>
+      <Sheet />
+      <Lineup />
+    </>
+  );
+}
+
+function Lineup() {
+  return (
+    <main className="lineup">
+      {[false, true].map((silhouette) => (
+        <ul key={String(silhouette)} aria-label={silhouette ? 'In black' : 'In colour'}>
+          {ROSTER.map((entry) => (
+            <li key={entry.fighter.id}>
+              <div className="sheet-sprite">
+                <PixelFighter entry={entry} silhouette={silhouette} />
+              </div>
+              {!silhouette && <p>{entry.fighter.shortName}</p>}
+            </li>
+          ))}
+        </ul>
+      ))}
+    </main>
+  );
+}
 
 function Sheet() {
   return (
@@ -40,5 +69,5 @@ function Sheet() {
   );
 }
 
-createRoot(document.getElementById('root') as HTMLElement).render(<Sheet />);
+createRoot(document.getElementById('root') as HTMLElement).render(<Sheets />);
 document.documentElement.dataset.ready = 'true';

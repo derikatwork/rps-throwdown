@@ -36,12 +36,26 @@ Only the current hand pose is ever in the DOM, so the markup can't give a pick a
 
 ### Animated stage layers
 
-Elements marked `data-px` in a stage are left out of the still image and pixelated on their own, keeping their class and timing:
+Elements marked `data-px` in a stage are left out of the still image and pixelated on their own, keeping their class and timing. `data-px="name"` becomes a `px-name` layer, and `src/pixel/pixel.css` moves it in whole pixels:
 
-- `data-px="petal"` becomes a `px-petal` layer. The petals drift a pixel at a time.
-- `data-px="flood"` with `data-px-alpha="dither 0.6"` becomes a `px-flood` layer. Its alpha is an ordered dither of pixels at 60%, so the floodlight cones read as dithered light shafts. They keep the shallow flicker.
+| Stage | Layer | Motion |
+|---|---|---|
+| Hall of the Shrine | `px-petal` | Cherry petals drift down a pixel at a time |
+| Rooftop Stadium | `px-flood` | Floodlight cones, dithered at 60% (`data-px-alpha="dither 0.6"`), with a shallow flicker |
+| Neon District | `px-rain`, `px-neon` | Rain falls in a lattice that loops seamlessly; the signs dim briefly now and then |
+| Beach at Sundown | `px-surf` | Two foam lines roll in and out |
+| Harbour Loft | `px-boat` | A junk boat crosses the window in 70 s, clipped to the window |
+| Tatami Hall | `px-mote` | Dust motes drift through the light shafts |
+| The Dohyo | `px-tassel` | The four tassels sway a pixel either way |
+| Backwater Temple | `px-flame` | The lamp-tower flames flicker up a pixel |
 
 `data-px-alpha` can also be a number of alpha steps; by default, each pixel is either fully there or fully clear. Animated layers are pixelated with a 16-pixel margin round the stage, so they can start off screen and move in.
+
+`data-px-clip="x y w h"`, in stage units, gives a layer a window it shows through, such as the boat behind the Harbour Loft's window frame. The layer is drawn whole, without the clip paths around it in the vector art. The game clips it to that window, and the clip stays put while the layer moves.
+
+To draw one layer alone, the generator hides the whole stage and shows only that layer. Clip paths and masks are shown too: a hidden clip shape clips everything away. That is how the boat first came out empty, and why every layer is now tested to draw at least one pixel.
+
+Every stage must have at least one moving layer, and every layer's class must stop when the stage is paused or the player asks for reduced motion. The unit tests check all three.
 
 ### The arena's seam
 
@@ -49,16 +63,23 @@ Both home stages and the seam share one 320×180 SVG, so they share a pixel grid
 
 ## Keeping the data in step with the art
 
-Running the generator records a hash of all the markup it read, plus `GENERATOR_VERSION` and the sizes (`src/pixel/data/source.ts`). A unit test rebuilds the markup in Node and compares hashes. If anyone changes a fighter, the rig, a stage or the sizes without regenerating, `npm test` fails and says to run `npm run pixelate`. Bump `GENERATOR_VERSION` when a change to the quantizer alters its output.
+Running the generator records a hash of all the markup it read, plus `GENERATOR_VERSION` and the sizes (`src/pixel/data/source.ts`). A unit test rebuilds the markup in Node and compares hashes. If anyone changes a fighter, the rig, a stage or the sizes without regenerating, `npm test` fails and says to run `npm run pixelate`. Bump `GENERATOR_VERSION` when a change to the generator itself (the quantizer or the page that renders the art) alters its output; milestone 4 bumped it to 2 for clipped layers.
 
 The test can't rerun the generator itself, because that needs a browser and Chromium's anti-aliasing could differ slightly between machines. The hash check is deterministic.
 
-## Adding a fighter or stage (milestone 4)
+## Adding a fighter or stage
+
+Milestone 4 added six of each this way.
 
 1. Draw it as vector art, as the spec's art standard describes, and add it to `ROSTER` or `STAGES`.
-2. Mark any animated stage layers with `data-px`, and give each layer's class a CSS animation in `src/pixel/pixel.css`.
+2. Mark any animated stage layers with `data-px`. Give each layer's class a CSS animation in both `src/stages/stages.css` (vector) and `src/pixel/pixel.css` (pixel), and add it to the paused and reduced-motion rules in each.
 3. Run `npm run pixelate`. Check the result in the rig lab (`#lab`), which can flip between the sprites and the vector source, and on the select screen.
-4. Commit the art and the regenerated `src/pixel/data`.
+4. Run `npm test`. `src/pixel/roster.test.ts` checks the milestone 4 rules for every fighter and stage:
+   - **Silhouettes:** no two standing sprites overlap by more than 0.8 (intersection over union), at full size or at a quarter size.
+   - **Legibility:** on every stage, on both sides, at least 40% of a fighter's pixels differ from the stage behind them by a ΔE76 of 30 or more.
+
+   If a check fails, the rig lab's **On every stage** grid shows the fighter where the arena puts them. Change the stage's colours behind the fighters, or the fighter's palette, and rerun the generator.
+5. Commit the art and the regenerated `src/pixel/data`.
 
 ## Where this departs from the spec
 

@@ -127,11 +127,24 @@ export function StageLayer({ stageId, clipPath }: { stageId: string; clipPath?: 
         )}
       </defs>
       <Paths img={stage.image} fill={paint} />
-      {stage.overlays.map((o, i) => (
-        <g key={i} className={o.className} style={o.style as CSSProperties | undefined} {...(o.opacity !== undefined ? { opacity: o.opacity } : {})}>
-          <Paths img={o.image} fill={(c) => o.colours[c] as string} />
-        </g>
-      ))}
+      {stage.overlays.map((o, i) => {
+        const layer = (
+          <g key={i} className={o.className} style={o.style as CSSProperties | undefined} {...(o.opacity !== undefined ? { opacity: o.opacity } : {})}>
+            <Paths img={o.image} fill={(c) => o.colours[c] as string} />
+          </g>
+        );
+        if (!o.clip) return layer;
+        // The clip sits outside the moving layer, so it stays put while the layer moves.
+        const [x, y, w, h] = o.clip;
+        return (
+          <g key={i} clipPath={`url(#${prefix}-clip${i})`}>
+            <clipPath id={`${prefix}-clip${i}`}>
+              <rect x={x} y={y} width={w} height={h} />
+            </clipPath>
+            {layer}
+          </g>
+        );
+      })}
     </g>
   );
 }

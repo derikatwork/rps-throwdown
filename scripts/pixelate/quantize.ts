@@ -11,7 +11,7 @@
 export type RGB = readonly [number, number, number];
 
 /** Bump when a change here alters the output, so the data counts as stale until regenerated. */
-export const GENERATOR_VERSION = 1;
+export const GENERATOR_VERSION = 2;
 
 /** A 64-bit string hash (two 32-bit FNV-1a lanes), the same in the browser and in Node. */
 export function hashString(text: string): string {

@@ -116,3 +116,47 @@
 }
 .lab-size { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .lab-size-row { display: flex; gap: 2px; }
+
+.chip--small { min-height: 36px; padding: 0 10px; font-size: 10px; }
+
+/* The roster: all eight side by side, in colour and in black. */
+.lab-roster,
+.lab-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 2px dashed var(--ink-3);
+}
+.lab-roster-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 10px; }
+.lab-roster-fighter { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.lab-roster-art { height: 135px; }
+.lab-roster-row:last-child { padding: 8px; background: var(--bone); }
+.lab-roster-fighter figcaption { font-family: var(--font-hud); font-size: 8px; text-transform: uppercase; color: var(--bone-dim); }
+.lab-roster-row:last-child figcaption { color: var(--ink); }
+
+/* Every fighter on every stage, placed as the arena places the two sides. */
+.lab-grid-rows { display: flex; flex-direction: column; gap: 10px; }
+.lab-grid-row { display: grid; grid-template-columns: repeat(4, minmax(0, 240px)); gap: 6px; }
+@media (min-width: 1500px) {
+  .lab-grid-row { grid-template-columns: repeat(8, 180px); }
+}
+.lab-tile { display: flex; flex-direction: column; gap: 3px; }
+.lab-tile figcaption { font-family: var(--font-hud); font-size: 8px; text-transform: uppercase; color: var(--bone-dim); }
+.lab-tile-art {
+  --s: calc(100cqw / 320);
+  --ground: calc(100cqh * 153 / 180);
+  --fig-h: calc(90 * var(--s));
+  position: relative;
+  aspect-ratio: 16 / 9;
+  container-type: size;
+  overflow: hidden;
+}
+.lab-tile-art .px-stage-svg { position: absolute; inset: 0; }
+.lab-tile-fighter { position: absolute; top: calc(var(--ground) - var(--fig-h) * 85 / 90); height: var(--fig-h); aspect-ratio: 62 / 90; }
+.lab-tile-fighter--left { right: calc(50% + 1.5cqw); }
+.lab-tile-fighter--right { left: calc(50% + 1.5cqw); }
+.lab-tile-fighter .fig { height: 100%; }

@@ -87,17 +87,24 @@
 .title-note b { color: var(--bone); font-weight: 400; }
 
 /* ----------------------------------------------------------------- select */
+/* Eight fighters: two columns on a phone, four from tablet width up. */
 .select-grid {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   width: 100%;
-  max-width: 760px;
+  max-width: 1120px;
 }
+@media (min-width: 760px) {
+  .select-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+/* Every card in a row is as tall as the tallest, whose name may run to two lines. */
+.select-grid > li { display: grid; }
 .fighter-card {
   width: calc(100% - var(--px) * 2);
   display: grid;
+  grid-template-rows: auto 1fr;
   text-align: left;
   background: var(--ink-2);
   border: var(--px) solid var(--ink-3);
@@ -106,11 +113,12 @@
   cursor: pointer;
 }
 .fighter-card-stage { aspect-ratio: 4 / 3; }
-.fighter-card-text { display: grid; gap: 6px; padding: 12px 12px 14px; font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
+.fighter-card-text { display: grid; align-content: start; gap: 6px; padding: 10px 10px 12px; font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
 .fighter-card-text b {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: 14px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--bone);
   text-shadow: var(--text-drop);
 }
@@ -154,8 +162,7 @@
   .logo .l2 { font-size: 40px; }
   .title-hands .hand-icon { width: 72px; }
   .title-note { font-size: 12px; }
-  .fighter-card-text { font-size: 10px; }
-  .fighter-card-text b { font-size: 16px; }
+  .fighter-card-text b { font-size: 14px; }
   .result-score { font-size: 40px; }
   .result-perfect { font-size: 20px; }
 }
