@@ -60,6 +60,9 @@ export const PERSONALITIES = Object.freeze({
   pressure: Object.freeze({ strike: 0.4, guard: 0.25, grapple: 0.35 }),
 } satisfies Record<string, Personality>);
 
+/** A fighting style's name, as a fighter record stores it. */
+export type PersonalityStyle = keyof typeof PERSONALITIES;
+
 /** Throws unless every weight is 25–40% and they add up to 100%. */
 export function assertFairPersonality(p: Personality): void {
   let total = 0;
