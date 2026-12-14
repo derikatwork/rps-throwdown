@@ -1,6 +1,6 @@
 // Harbour Loft: Mei Lin's home. A Hong Kong workshop above the harbour, its walls
-// painted green: wooden dummies on their frames either side, a big window on the water at dusk, a red
-// lantern, plank floor. A junk boat drifts across the window.
+// painted green: wooden dummies on their frames either side, a big window on the
+// water at dusk, red lanterns, a plank floor. A junk boat drifts across the window.
 // Stage canvas: 960×540, fighters stand on y=460, the window centred.
 import { useSvgIds } from './svgIds';
 

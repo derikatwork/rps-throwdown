@@ -12,3 +12,10 @@
 .lineup li { display: grid; justify-items: center; gap: 8px; }
 .lineup ul + ul { padding-top: 16px; border-top: 2px solid var(--ink-3); }
 .lineup p { font-size: 10px; text-transform: uppercase; color: var(--signal); }
+
+/* Stages at 1 CSS pixel a stage pixel. */
+.stages { display: grid; width: max-content; grid-template-columns: repeat(4, 320px); gap: 20px 16px; margin-top: 40px; padding: 24px 28px 28px; background: var(--ink); }
+.stages figure { display: grid; gap: 10px; }
+.stages-art { width: 320px; height: 180px; border: 2px solid var(--ink-3); box-sizing: content-box; }
+.stages figcaption { font-size: 10px; text-transform: uppercase; color: var(--bone); }
+.stages figcaption span { margin-left: 8px; color: var(--signal); }

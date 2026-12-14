@@ -86,17 +86,18 @@ try {
     await context.close();
   }
 
-  // The sprite sheet and the line-up, held still.
+  // The sprite sheet, the line-up and the stages, held still.
   {
     const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/scripts/screenshots/sheet.html');
     await page.waitForSelector('html[data-ready] .sheet');
     await page.waitForTimeout(200);
     await page.locator('.sheet').screenshot({ path: out('sprites.png') });
     await page.locator('.lineup').screenshot({ path: out('lineup.png') });
+    await page.locator('.stages').screenshot({ path: out('stages.png') });
     if (errors.length) throw new Error(errors.join('\n'));
     await context.close();
   }
-  console.log('docs/screenshots: title, select, arena, phone, sprites, lineup');
+  console.log('docs/screenshots: title, select, arena, phone, sprites, lineup, stages');
 } finally {
   await browser.close();
   await server.close();

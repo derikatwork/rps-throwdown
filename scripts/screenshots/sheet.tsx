@@ -1,12 +1,14 @@
-// Sheets for the README: each fighter ready, throwing each hand, and winning; and the
-// roster lined up in colour and in solid black, as locked fighters appear.
+// Sheets for the README: each fighter ready, throwing each hand, and winning; the
+// roster lined up in colour and in solid black, as locked fighters appear; and the
+// eight stages.
 import { createRoot } from 'react-dom/client';
 import '@fontsource/press-start-2p/latin-400.css';
 import '../../src/styles/tokens.css';
 import '../../src/styles/arcade.css';
 import { ROSTER } from '../../src/fighters';
 import type { ArmState, HandPose } from '../../src/fighters/rig';
-import { PixelFighter } from '../../src/pixel/PixelArt';
+import { PixelFighter, PixelStage } from '../../src/pixel/PixelArt';
+import { STAGES } from '../../src/stages';
 import './sheet.css';
 
 const FRAMES: ReadonlyArray<readonly [label: string, state: ArmState, pose: HandPose]> = [
@@ -22,7 +24,26 @@ function Sheets() {
     <>
       <Sheet />
       <Lineup />
+      <Stages />
     </>
+  );
+}
+
+/** Every stage at its own resolution, 320×180, with whose home it is. */
+function Stages() {
+  return (
+    <main className="stages">
+      {STAGES.map((stage) => (
+        <figure key={stage.id}>
+          <div className="stages-art">
+            <PixelStage stageId={stage.id} />
+          </div>
+          <figcaption>
+            {stage.name} <span>{ROSTER.find((e) => e.fighter.id === stage.fighterId)?.fighter.shortName}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </main>
   );
 }
 

@@ -21,6 +21,23 @@ A match is best of five: the first fighter to break all three of the other's seg
 
 Each fighter has a home stage. In a match, the two stages split diagonally down the middle, with yours on the left and your opponent's on the right, so both fighters fight in their own world.
 
+### The stages
+
+Each stage is a scene from its fighter's world, with one thing always moving.
+
+| Stage | Home of | The scene | What moves |
+|---|---|---|---|
+| Hall of the Shrine | Rei | A mountain dojo at dawn: a torii gate against snow peaks, a wooden floor | Cherry petals drift through |
+| Rooftop Stadium | Nok | A Bangkok rooftop ring under floodlights, the city in haze behind | The floodlights flicker |
+| Neon District | Ji-woo | A Seoul alley rooftop at night, stacked neon signs, the wet roof throwing their colours back | Rain falls and the signs flicker |
+| Beach at Sundown | Ana | A Bahia shoreline at sunset, a drum circle in silhouette, palms | The surf rolls in and out |
+| Harbour Loft | Mei Lin | A Hong Kong workshop: wooden dummies, red lanterns and a window on the harbour at dusk | A junk boat drifts across the window |
+| Tatami Hall | Dmitri | A formal judo hall: high windows, a row of banners, light slanting onto the tatami | Dust drifts in the light |
+| The Dohyo | Tetsuya | A sumo ring under its suspended roof, the crowd banked up in the dark | The four corner tassels sway |
+| Backwater Temple | Ravi | A Kerala temple courtyard at night, brass lamp towers, banyan roots across the stone | The lamp flames flicker |
+
+With reduced motion turned on, the stages hold still.
+
 ### The CPU
 
 This release is single-player against CPU opponents, each with a handle such as `IronCrane_47` and a fighter different from yours. The CPU reads patterns in your throws (what you throw most, and what you tend to throw after each move), and repeating a move three times running gets punished. It is also built to be fair:
@@ -81,6 +98,10 @@ Every frame each fighter can show: ready, the three throws, and the win pose.
 <img src="docs/screenshots/lineup.png" alt="The eight fighters standing in a row, first in colour and then in solid black. Each black shape is different: a bun, a headband's tails, spiky hair, big curls, a long braid, a flat-top and beard, a sumo topknot over a heavy body, and a fist raised high.">
 
 The roster in colour and in solid black, as locked fighters will stand on the select screen. No two share a shape.
+
+<img src="docs/screenshots/stages.png" alt="The eight stages in two rows of four, each labelled with its fighter: Hall of the Shrine (Rei), Rooftop Stadium (Nok), Neon District (Ji-woo), Beach at Sundown (Ana), Harbour Loft (Mei Lin), Tatami Hall (Dmitri), The Dohyo (Tetsuya) and Backwater Temple (Ravi).">
+
+The eight stages at their 16-bit resolution, 320×180 pixels each.
 
 <img src="docs/screenshots/phone.png" width="300" alt="The arena on a phone in portrait: Rei and Tetsuya on their split stages, their short names in the HUD, the PICK callout, and the Rock, Paper and Scissors buttons along the bottom.">
 
