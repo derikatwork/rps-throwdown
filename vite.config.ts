@@ -33,6 +33,6 @@ export default defineConfig({
   plugins: [react(), contentSecurityPolicy()],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,tsx}'],
   },
 });

@@ -112,6 +112,8 @@ export function RooftopStadium() {
         <path
           key={x}
           className="flood"
+          data-px="flood"
+          data-px-alpha="dither 0.6"
           d={`M${x - 12} 64 L${x + 12} 64 L${x + 40 + (480 - x) * 0.55 + 90} 470 L${x - 40 + (480 - x) * 0.55 - 90} 470 Z`}
           fill={url('cone')}
           opacity={i % 2 ? 0.75 : 0.9}

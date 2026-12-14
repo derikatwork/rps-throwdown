@@ -1,0 +1,68 @@
+# The 16-bit look
+
+The game draws its fighters, stages and hand icons as 16-bit pixel art. The art is still SVG made in this repo: the spec allows no raster images, so every sprite is a set of crisp SVG paths, one per colour.
+
+## Where the pixels come from
+
+The hand-drawn vector art stays the source. The fighters are drawn on the shared rig (`src/fighters`) and the stages are 960×540 SVG (`src/stages`), exactly as the spec's art standard describes. `npm run pixelate` turns that art into pixel data:
+
+```bash
+npm run pixelate
+```
+
+It starts the Vite dev server, opens `scripts/pixelate/index.html` in Chromium (from `@playwright/test`), and writes four files to `src/pixel/data`. Commit them. The game reads only those files; it never rasterizes anything at run time.
+
+| Step | Fighters | Stages |
+|---|---|---|
+| Size | 60×88 pixels, one pixel for every 2.5 rig units, plus a 1-pixel outline: 62×90 with the feet on row 85 | 320×180, one pixel for every 3 stage units; the ground line (y=460) is row 153 |
+| Render | Each part at 4× | At 1× |
+| Down to pixels | Majority vote over each 4×4 block, using only the fighter's own ten colours, so edges stay hard | — |
+| Colours | The fighter's palette, snapped to 15-bit colour (32 levels a channel, as the 16-bit consoles had) | 28 colours picked by k-means, snapped to 15-bit colour |
+| Shading | A dark outline in a tone of the colour it wraps; a rim light on upper-left edges and a shade on lower-right ones | 2×2 dither patterns (25%, 50% or 75%) between close colours, where a gradient needs them |
+| Clean-up | Lone pixels whose four neighbours agree take their colour | The same |
+
+`scripts/pixelate/quantize.ts` holds these steps as pure functions with unit tests. `scripts/pixelate/sources.tsx` builds the SVG markup for every fighter part, hand icon and stage.
+
+### Fighters are drawn in parts, like the rig
+
+A fighter is a body and a lead arm laid over it, just as the rig draws them:
+
+- **Body:** two frames for the idle breath. The second is squashed toward the feet so the shoulders drop exactly one pixel.
+- **Arm:** one frame per angle (rest 48°, mid 30°, high 12°, throw 0°, win −46°) for each hand pose. The rig's `hand()` draws the hand in every frame, so all fighters still share one hand, as the spec requires. The arm has its own outline except at the shoulder joint.
+
+The arena shows a frame per state, and CSS swaps frames in whole steps the way sprite animation did. The pump runs rest → mid → high → mid → rest three times. The idle breath swaps the two body frames and drops the arm a pixel with them. With reduced motion turned on, the fighters hold still.
+
+Only the current hand pose is ever in the DOM, so the markup can't give a pick away before the throw. The end-to-end tests check this.
+
+### Animated stage layers
+
+Elements marked `data-px` in a stage are left out of the still image and pixelated on their own, keeping their class and timing:
+
+- `data-px="petal"` becomes a `px-petal` layer. The petals drift a pixel at a time.
+- `data-px="flood"` with `data-px-alpha="dither 0.6"` becomes a `px-flood` layer. Its alpha is an ordered dither of pixels at 60%, so the floodlight cones read as dithered light shafts. They keep the shallow flicker.
+
+`data-px-alpha` can also be a number of alpha steps; by default, each pixel is either fully there or fully clear. Animated layers are pixelated with a 16-pixel margin round the stage, so they can start off screen and move in.
+
+### The arena's seam
+
+Both home stages and the seam share one 320×180 SVG, so they share a pixel grid. The seam is a 1-pixel staircase from 56% of the width at the top to 44% at the bottom, and each stage is clipped to its side of it (`src/pixel/seam.ts`). On each reveal it flashes 3 pixels wide.
+
+## Keeping the data in step with the art
+
+Running the generator records a hash of all the markup it read, plus `GENERATOR_VERSION` and the sizes (`src/pixel/data/source.ts`). A unit test rebuilds the markup in Node and compares hashes. If anyone changes a fighter, the rig, a stage or the sizes without regenerating, `npm test` fails and says to run `npm run pixelate`. Bump `GENERATOR_VERSION` when a change to the quantizer alters its output.
+
+The test can't rerun the generator itself, because that needs a browser and Chromium's anti-aliasing could differ slightly between machines. The hash check is deterministic.
+
+## Adding a fighter or stage (milestone 4)
+
+1. Draw it as vector art, as the spec's art standard describes, and add it to `ROSTER` or `STAGES`.
+2. Mark any animated stage layers with `data-px`, and give each layer's class a CSS animation in `src/pixel/pixel.css`.
+3. Run `npm run pixelate`. Check the result in the rig lab (`#lab`), which can flip between the sprites and the vector source, and on the select screen.
+4. Commit the art and the regenerated `src/pixel/data`.
+
+## Where this departs from the spec
+
+- **Typography.** The spec asks for a heavy condensed sans and a monospace. The 16-bit look uses one pixel face, Press Start 2P (SIL Open Font License), self-hosted through Fontsource. It is sized in steps (8, 10, 12, 16, 20, 24 px and up), because the font is drawn on an 8-pixel grid.
+- **Chrome.** Health segments, the timer and buttons have hard pixel borders, bevels and drop shadows, and no rounding or skew. Borders and shadows are whole multiples of a chrome pixel (`--px`: 2, 3 or 4 CSS pixels by screen size).
+- **Rei's headband.** A white gi with a red headband reads as a famous character from another fighting game, so Rei's hair is now tied back in a low bun with a navy tie, and Rei's accent colour moved from red to navy.
+- **Motion.** Sprites, hit shakes, the seam flash and the timer bar move in steps rather than tweening. The hit flash is a single white flash, and a lost health segment flashes once and breaks into two pixel shards. Both stay far inside the three-flashes-a-second limit.

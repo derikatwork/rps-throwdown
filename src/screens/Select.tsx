@@ -1,6 +1,6 @@
 // Fighter select. Milestone 8 adds locked fighters as silhouettes with their unlock condition.
 import { ROSTER } from '../fighters';
-import { FighterRig } from '../fighters/rig';
+import { PixelFighter } from '../pixel/PixelArt';
 import { StageBox } from './StageBox';
 import { useFocusHeading } from './useFocusHeading';
 
@@ -19,7 +19,7 @@ export function Select({ onPick, onBack }: { onPick: (fighterId: string) => void
           <li key={entry.fighter.id}>
             <button type="button" className="fighter-card" onClick={() => onPick(entry.fighter.id)}>
               <StageBox entry={entry} className="fighter-card-stage">
-                <FighterRig entry={entry} />
+                <PixelFighter entry={entry} />
               </StageBox>
               <span className="fighter-card-text">
                 <b>{entry.fighter.name}</b>

@@ -1,9 +1,11 @@
-// Milestone 2 test bench: the rig, the shared hand poses and the arm states,
-// on Rei and Nok, at several sizes. The game screens replace this in milestone 3.
+// Test bench: the rig, the shared hand poses and the arm states, on Rei and Nok, at
+// several sizes. Shows the 16-bit sprites the game draws, or the vector source they are
+// generated from (npm run pixelate).
 import { useEffect, useRef, useState } from 'react';
 import { entryById } from '../fighters';
 import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState } from '../fighters/rig';
 import { MOVES, MOVE_NAME, type Move } from '../game/types';
+import { PixelFighter } from '../pixel/PixelArt';
 import './lab.css';
 
 const MOVE_LABEL = MOVE_NAME;
@@ -19,6 +21,7 @@ export function RigLab() {
   const [move, setMove] = useState<Move>('strike');
   const [sides, setSides] = useState<Sides>({ left: 'rest', right: 'rest' });
   const [silhouette, setSilhouette] = useState(false);
+  const [vector, setVector] = useState(false);
   // Remounts the rigs so pressing Pump again replays the animation from the start.
   const [take, setTake] = useState(0);
   const [running, setRunning] = useState(false);
@@ -59,8 +62,9 @@ export function RigLab() {
   const pose = hidden ? 'fist' : poseForMove(move);
   const rig = (side: 'left' | 'right', size?: number) => {
     const entry = side === 'left' ? rei : nok;
+    const Fighter = vector ? FighterRig : PixelFighter;
     return (
-      <FighterRig
+      <Fighter
         key={`${side}-${size ?? 'main'}-${take}`}
         entry={entry}
         side={side}
@@ -74,7 +78,7 @@ export function RigLab() {
   return (
     <main className="lab">
       <header className="lab-head">
-        <p className="eyebrow">Milestone 2 · rig lab</p>
+        <p className="eyebrow">Rig lab · {vector ? 'vector source' : '16-bit sprites'}</p>
         <h1 className="lab-title">
           Rei <span>vs</span> Nok
         </h1>
@@ -99,6 +103,7 @@ export function RigLab() {
         {hidden ? 'Hands closed until the throw' : `${MOVE_LABEL[move]} (${POSE_LABEL[pose]})`} · Rei{' '}
         {STATE_LABEL[sides.left]} · Nok {STATE_LABEL[sides.right]}
         {silhouette ? ' · silhouette' : ''}
+        {vector ? ' · vector source' : ''}
       </p>
 
       <section className="lab-controls" aria-label="Rig controls">
@@ -127,6 +132,9 @@ export function RigLab() {
         <div className="lab-group">
           <button type="button" className="chip" aria-pressed={silhouette} onClick={() => setSilhouette((v) => !v)}>
             Silhouette
+          </button>
+          <button type="button" className="chip" aria-pressed={vector} onClick={() => setVector((v) => !v)}>
+            Vector source
           </button>
           <button type="button" className="btn lab-play" onClick={playSequence} disabled={running}>
             {running ? 'Playing…' : 'Play a round'}

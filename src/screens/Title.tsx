@@ -1,9 +1,16 @@
+import { HAND_POSES } from '../fighters/rig';
+import { HandIcon } from '../pixel/PixelArt';
 import { useFocusHeading } from './useFocusHeading';
 
 export function Title({ onPlay }: { onPlay: () => void }) {
   const heading = useFocusHeading<HTMLHeadingElement>();
   return (
     <main className="title">
+      <div className="title-hands" aria-hidden="true">
+        {HAND_POSES.map((pose) => (
+          <HandIcon key={pose} pose={pose} />
+        ))}
+      </div>
       <p className="eyebrow">A rock-paper-scissors fighting game</p>
       <h1 className="logo" ref={heading} tabIndex={-1}>
         <span className="l1">Rock Paper</span>

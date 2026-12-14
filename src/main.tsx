@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource/anton/400.css';
-import '@fontsource/space-mono/700.css';
+// Press Start 2P (SIL Open Font License), self-hosted: the CSP allows fonts from 'self' only.
+import '@fontsource/press-start-2p/latin-400.css';
 import './styles/tokens.css';
 import './styles/arcade.css';
 import { App } from './App';

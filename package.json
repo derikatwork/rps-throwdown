@@ -10,11 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "pixelate": "node scripts/pixelate/run.mjs"
   },
   "dependencies": {
-    "@fontsource/anton": "^5.3.1",
-    "@fontsource/space-mono": "^5.3.1",
+    "@fontsource/press-start-2p": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

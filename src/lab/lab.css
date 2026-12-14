@@ -15,7 +15,7 @@
   text-transform: uppercase;
   font-size: clamp(32px, 9vw, 64px);
   line-height: 0.95;
-  transform: skewX(-8deg);
+
   color: var(--bone);
 }
 .lab-title span { color: var(--signal); font-size: 0.6em; vertical-align: 0.2em; }
@@ -38,7 +38,7 @@
   order: -1;
   margin-bottom: 6px;
   font-family: var(--font-hud);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(10px, 2.6vw, 13px);
   color: var(--bone-dim);
   text-align: center;
@@ -55,7 +55,7 @@
 
 .lab-readout {
   font-family: var(--font-hud);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(11px, 2.8vw, 14px);
   color: var(--signal);
   text-align: center;
@@ -84,14 +84,14 @@
   min-width: var(--touch);
   padding: 0 16px;
   font-family: var(--font-hud);
-  font-weight: 700;
+  font-weight: 400;
   font-size: 14px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   background: var(--ink-2);
   color: var(--bone);
   border: 2px solid var(--ink-3);
-  border-radius: var(--radius);
+  border-radius: 0;
   cursor: pointer;
   transition: background var(--t-fast), border-color var(--t-fast), color var(--t-fast);
 }

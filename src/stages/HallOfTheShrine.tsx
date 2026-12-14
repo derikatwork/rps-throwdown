@@ -83,6 +83,7 @@ export function HallOfTheShrine() {
           <g key={i} transform={`translate(${x} ${y}) scale(${s})`}>
             <path
               className="petal"
+              data-px="petal"
               d="M0 -4 Q6 -4 7 0 Q6 4 0 4 Q2 0 0 -4 Z"
               fill={i % 3 === 0 ? '#ffd3e0' : '#f4a7c1'}
               style={{ '--dur': `${dur}s`, '--delay': `${delay}s` } as CSSProperties}

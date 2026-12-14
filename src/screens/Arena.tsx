@@ -2,11 +2,13 @@
 // The pure state machine in game/round.ts decides what may happen; this screen owns
 // the clock. Every timer belongs to the phase that started it and is cleared when the
 // phase changes or the screen unmounts, so no stale timer can fire into a later phase.
-import { useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { MAX_HEALTH, PICK_SECONDS, autoMove, matchResult, roundsLost, roundsWon, type MatchResult, type Opponent } from '../game/engine';
 import { canPick, shownMoves, startRounds, step, type RoundState } from '../game/round';
 import { MOVES, MOVE_NAME, type Move, type Rng } from '../game/types';
-import { FighterRig, PUMP_TOTAL_MS, RIG, hand, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
+import { PUMP_TOTAL_MS, RIG, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
+import { HandIcon, PixelFighter, STAGE_PX, StageLayer } from '../pixel/PixelArt';
+import { seamPaths } from '../pixel/seam';
 import { stageById } from '../stages';
 import { useFocusHeading } from './useFocusHeading';
 import './arena.css';
@@ -20,6 +22,9 @@ const PUMP_CALLOUTS = ['Rock', 'Paper', 'Scissors'] as const;
 /** 1, 2, 3, or the first letter of each throw. */
 const KEYS: Readonly<Record<string, Move>> = Object.freeze({ '1': 'strike', '2': 'guard', '3': 'grapple', r: 'strike', p: 'guard', s: 'grapple' });
 const KEY_HINT: Readonly<Record<Move, string>> = Object.freeze({ strike: '1 R', guard: '2 P', grapple: '3 S' });
+
+/** The split between the two home stages, in stage pixels. */
+const SEAM_PATHS = seamPaths(STAGE_PX.w, STAGE_PX.h);
 
 export type ArenaBot = Opponent & { thinkingDelayMs?: () => number };
 
@@ -43,6 +48,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
   const [beat, setBeat] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(PICK_SECONDS);
   const heading = useFocusHeading<HTMLHeadingElement>();
+  const clipId = `seam${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const latest = useRef({ bot, rng, onFinish, state });
   latest.current = { bot, rng, onFinish, state };
 
@@ -163,40 +169,55 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
 
       <section className="arena-stage" aria-label={`${playerStage.name} meets ${opponentStage.name}`}>
         <div className="arena-frame">
-        <div className="arena-world arena-world--left">
-          <playerStage.Art />
-        </div>
-        <div className="arena-world arena-world--right">
-          <opponentStage.Art />
-        </div>
-        <svg className="arena-seam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <line key={state.throws} className={state.phase === 'reveal' ? 'seam-flash' : ''} x1="56" y1="0" x2="44" y2="100" />
-        </svg>
+          {/* Both stages and the seam in one 320×180 pixel space, so they share a pixel grid. */}
+          <svg
+            className="arena-world"
+            viewBox={`0 0 ${STAGE_PX.w} ${STAGE_PX.h}`}
+            preserveAspectRatio="xMidYMid slice"
+            shapeRendering="crispEdges"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <defs>
+              <clipPath id={`${clipId}-l`}>
+                <path d={SEAM_PATHS.left} />
+              </clipPath>
+              <clipPath id={`${clipId}-r`}>
+                <path d={SEAM_PATHS.right} />
+              </clipPath>
+            </defs>
+            <StageLayer stageId={playerStage.id} clipPath={`url(#${clipId}-l)`} />
+            <StageLayer stageId={opponentStage.id} clipPath={`url(#${clipId}-r)`} />
+            <g key={state.throws} className={state.phase === 'reveal' ? 'arena-seam seam-flash' : 'arena-seam'}>
+              <path className="seam-line" d={SEAM_PATHS.line} />
+              <path className="seam-glow" d={SEAM_PATHS.flash} />
+            </g>
+          </svg>
 
-        {(['player', 'opponent'] as const).map((side) => {
-          const entry = side === 'player' ? player : opponent;
-          const move = view.shown[side];
-          return (
-            <div key={side} className={`arena-fighter arena-fighter--${side}${view.hit === side ? ' arena-fighter--hit' : ''}`}>
-              <FighterRig
-                entry={entry}
-                side={side === 'player' ? 'left' : 'right'}
-                pose={move ? poseForMove(move) : 'fist'}
-                state={view.arm[side]}
-              />
-              {move && (
-                <p className="arena-pick" data-side={side}>
-                  {MOVE_NAME[move]}
-                  {side === 'player' && state.last?.playerAuto ? <small>auto</small> : null}
-                </p>
-              )}
-            </div>
-          );
-        })}
+          {(['player', 'opponent'] as const).map((side) => {
+            const entry = side === 'player' ? player : opponent;
+            const move = view.shown[side];
+            return (
+              <div key={side} className={`arena-fighter arena-fighter--${side}${view.hit === side ? ' arena-fighter--hit' : ''}`}>
+                <PixelFighter
+                  entry={entry}
+                  side={side === 'player' ? 'left' : 'right'}
+                  pose={move ? poseForMove(move) : 'fist'}
+                  state={view.arm[side]}
+                />
+                {move && (
+                  <p className="arena-pick" data-side={side}>
+                    {MOVE_NAME[move]}
+                    {side === 'player' && state.last?.playerAuto ? <small>auto</small> : null}
+                  </p>
+                )}
+              </div>
+            );
+          })}
 
-        <p key={view.callout} className="arena-callout" aria-hidden="true">
-          {view.callout}
-        </p>
+          <p key={view.callout} className="arena-callout" aria-hidden="true">
+            {view.callout}
+          </p>
         </div>
       </section>
 
@@ -216,9 +237,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
             aria-keyshortcuts={KEY_HINT[m]}
             onClick={() => dispatch({ type: 'pick', move: m })}
           >
-            <svg className="throw-icon" viewBox="-21 -31 38 38" aria-hidden="true">
-              <g transform="rotate(-90)">{hand(poseForMove(m), { skin: 'currentColor', skinShade: '#6e6585' })}</g>
-            </svg>
+            <HandIcon pose={poseForMove(m)} fighterId={player.fighter.id} className="throw-icon" />
             <span className="throw-name">{MOVE_NAME[m]}</span>
             <kbd>{i + 1}</kbd>
           </button>

@@ -1,5 +1,5 @@
 // Rei Tamura: Shotokan Karate. Lean, white gi, black belt, bare feet, tight stance.
-// Silhouette notes: spiky hair, headband tails streaming back, the elbow of the
+// Silhouette notes: hair tied back in a low bun with a navy tie, the elbow of the
 // chambered rear fist (hikite) poking out behind, gi skirt flaring below the belt.
 import type { Fighter } from '../game/fighter';
 import { offHand, type FighterArt } from './rig';
@@ -9,7 +9,7 @@ export const rei: Fighter = Object.freeze({
   name: 'Rei Tamura',
   art: 'Shotokan Karate',
   stageId: 'hall-of-the-shrine',
-  palette: Object.freeze({ primary: '#eee8da', secondary: '#2a2733', skin: '#e2b088', accent: '#d7263d' }),
+  palette: Object.freeze({ primary: '#eee8da', secondary: '#2a2733', skin: '#e2b088', accent: '#2f5fbf' }),
   special: Object.freeze({ label: 'Rising Sun', kind: 'shockwave', color: '#ffffff' }),
   finisher: Object.freeze({ label: 'Thousand Fists', durationMs: 4500 }),
   unlock: Object.freeze({ kind: 'starter', winsIfNotChosen: 2 }),
@@ -21,10 +21,6 @@ const limb = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } a
 export const reiArt: FighterArt = Object.freeze({
   body: (t) => (
     <>
-      {/* headband tails, behind everything */}
-      <path {...limb} d="M64 40 Q50 36 38 44" stroke={t.accentShade} strokeWidth={4.5} />
-      <path {...limb} d="M64 42 Q54 48 46 58" stroke={t.accent} strokeWidth={4.5} />
-
       {/* rear leg: far side, in shade */}
       <path {...limb} d="M44 206 L60 207" stroke={t.skinShade} strokeWidth={8} />
       <path {...limb} d="M71 120 L58 160 L50 196" stroke={t.primaryShade} strokeWidth={17} />
@@ -63,14 +59,11 @@ export const reiArt: FighterArt = Object.freeze({
       <ellipse cx={76} cy={46} rx={13.5} ry={15.5} fill={t.skin} />
       <path d="M82 53 Q91 52 90 57.5 Q87 63 79 62 Z" fill={t.skin} />
       <circle cx={66.5} cy={48} r={3.8} fill={t.skinShade} />
-      {/* spiky hair */}
-      <path
-        d="M91 38 L89 24 L82 30 L78 15 L72 28 L61 18 L62 31 L50 30 L60 40 L60 53 Q62 40 72 35.5 Q83 33 91 38 Z"
-        fill={t.ink}
-      />
-      {/* headband */}
-      <path {...limb} d="M62.5 41 Q76 32.5 90.5 36.5" stroke={t.accent} strokeWidth={5} />
-      <circle cx={63} cy={41} r={3.6} fill={t.accentShade} />
+      {/* hair swept back into a low bun, tied in navy (no headband: a white gi with a
+          red headband reads as someone else's character) */}
+      <circle cx={56} cy={34} r={6.5} fill={t.secondary} />
+      <path d="M91 39 Q90 27 77 25.5 Q64 25.5 60 36 L60 53 Q62 40 72 35.5 Q83 33 91 39 Z" fill={t.ink} />
+      <path {...limb} d="M61 30 L58 38" stroke={t.accent} strokeWidth={3.5} />
       {/* face: brow, eyes, mouth */}
       <path {...limb} d="M77.5 41.5 L83.5 43.5 M86 43.5 L90.5 41.5" stroke={t.ink} strokeWidth={2.5} />
       <ellipse cx={81} cy={47.5} rx={1.7} ry={2.5} fill={t.ink} />

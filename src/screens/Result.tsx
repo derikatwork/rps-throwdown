@@ -1,5 +1,6 @@
 import type { MatchResult } from '../game/engine';
-import { FighterRig, type RosterEntry } from '../fighters/rig';
+import type { RosterEntry } from '../fighters/rig';
+import { PixelFighter } from '../pixel/PixelArt';
 import { StageBox } from './StageBox';
 import { useFocusHeading } from './useFocusHeading';
 
@@ -35,7 +36,7 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
         {result.perfect ? <p className="result-perfect">Perfect</p> : null}
       </header>
       <StageBox entry={winner} className="result-stage">
-        <FighterRig entry={winner} state="win" label={`${winner.fighter.name} wins`} />
+        <PixelFighter entry={winner} state="win" label={`${winner.fighter.name} wins`} />
       </StageBox>
       <div className="result-actions">
         <button type="button" className="btn" onClick={onRematch}>
