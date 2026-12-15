@@ -227,6 +227,13 @@
   pointer-events: none;
   animation: callout-stamp 300ms steps(3, end);
 }
+/* During the impact, the winner's special is named over the callout. */
+.arena-callout-note {
+  display: block;
+  margin-bottom: 0.5em;
+  font-size: 0.4em;
+  color: var(--signal);
+}
 .arena[data-phase='pumping'] .arena-callout,
 .arena[data-phase='reveal'] .arena-callout {
   color: var(--signal);

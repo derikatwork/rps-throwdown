@@ -46,8 +46,9 @@ try {
     await context.close();
   }
 
-  // The arena just after a round the player wins: both throws still called out, Rei in
-  // the win pose, the hit flash over. A lost or drawn round plays on; a lost match restarts.
+  // The arena as a round the player wins lands: both throws still called out, the ring of
+  // Rei's Rising Sun spreading over the loser, the hit flash over. A lost or drawn round
+  // plays on; a lost match restarts.
   {
     const { page, context, errors } = await open(desktop);
     const beats = { fist: 'fingers', palm: 'fist', fingers: 'palm' };
@@ -68,7 +69,9 @@ try {
         continue;
       }
       await page.waitForSelector('main.arena[data-phase="impact"]');
-      await page.waitForTimeout(600); // past the 400 ms hit flash, inside the 1200 ms impact
+      // The special lands at 320 ms and the loser flashes white until 440 ms. Finding the
+      // phase takes a moment, so this lands after the flash, while the ring is still white.
+      await page.waitForTimeout(440);
       await page.screenshot({ path: out('arena.png') });
       shot = true;
     }
@@ -94,10 +97,11 @@ try {
     await page.locator('.sheet').screenshot({ path: out('sprites.png') });
     await page.locator('.lineup').screenshot({ path: out('lineup.png') });
     await page.locator('.stages').screenshot({ path: out('stages.png') });
+    await page.locator('.specials').screenshot({ path: out('specials.png') });
     if (errors.length) throw new Error(errors.join('\n'));
     await context.close();
   }
-  console.log('docs/screenshots: title, select, arena, phone, sprites, lineup, stages');
+  console.log('docs/screenshots: title, select, arena, phone, sprites, lineup, stages, specials');
 } finally {
   await browser.close();
   await server.close();

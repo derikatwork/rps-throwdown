@@ -1,10 +1,12 @@
 // Test bench: the rig, the shared hand poses and the arm states, on any two fighters, at
 // several sizes. Shows the 16-bit sprites the game draws, or the vector source they are
-// generated from (npm run pixelate). Below: the whole roster in colour and in black, and
-// every fighter on every stage where the arena stands them, for the legibility check.
+// generated from (npm run pixelate). Either fighter can fire their special at the other,
+// from either side. Below: the whole roster in colour and in black, and every fighter on
+// every stage where the arena stands them, for the legibility check.
 import { useEffect, useRef, useState } from 'react';
 import { ROSTER, entryById } from '../fighters';
 import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
+import { SPECIAL_TIMING, SpecialFx } from '../fx/specials';
 import { MOVES, MOVE_NAME, type Move } from '../game/types';
 import { PixelFighter, PixelStage } from '../pixel/PixelArt';
 import { STAGES } from '../stages';
@@ -16,6 +18,7 @@ const STATE_LABEL: Readonly<Record<ArmState, string>> = { rest: 'Rest', pump: 'P
 const SIZES = [48, 96, 160] as const;
 
 type Sides = Readonly<{ left: ArmState; right: ArmState }>;
+type Side = keyof Sides;
 
 /** One stage with the fighter standing where the arena puts each side. */
 function StageTile({ entry, stageId, name }: { entry: RosterEntry; stageId: string; name: string }) {
@@ -51,13 +54,36 @@ export function RigLab() {
   const [running, setRunning] = useState(false);
   // During a round both fighters pump with closed fists; the pick shows on the throw.
   const [hidden, setHidden] = useState(false);
+  // A special in flight: which side fired it, and a count so firing again starts it over.
+  const [special, setSpecial] = useState<{ from: Side; take: number } | null>(null);
+  const shots = useRef(0);
+  const boxes = { left: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) };
   const timers = useRef<number[]>([]);
+  const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
 
   const cancelSequence = () => {
     timers.current.forEach((id) => window.clearTimeout(id));
     timers.current = [];
     setRunning(false);
     setHidden(false);
+    setSpecial(null);
+  };
+
+  // A side's special, on the arena's beats: both throws out, the hit, the winner's arm up.
+  const strike = (from: Side, delay = 0) => {
+    const both = (mine: ArmState, theirs: ArmState) => setSides(from === 'left' ? { left: mine, right: theirs } : { left: theirs, right: mine });
+    at(delay, () => {
+      setHidden(false);
+      both('throw', 'throw');
+      setSpecial({ from, take: ++shots.current });
+    });
+    at(delay + SPECIAL_TIMING.contact, () => both('throw', 'rest'));
+    at(delay + SPECIAL_TIMING.raise, () => both('win', 'rest'));
+  };
+
+  const fire = (from: Side) => {
+    cancelSequence();
+    strike(from);
   };
   useEffect(() => cancelSequence, []);
 
@@ -67,21 +93,24 @@ export function RigLab() {
     if (state === 'pump') setTake((n) => n + 1);
   };
 
-  // A round as the arena will play it: pump three fists, reveal on the throw, the winner raises an arm.
+  // A round as the arena plays it: pump three fists, reveal on the throw, and the left
+  // side wins: its special flies, lands, and it raises an arm.
   const playSequence = () => {
     cancelSequence();
     setRunning(true);
     setHidden(true);
     setSides({ left: 'pump', right: 'pump' });
     setTake((n) => n + 1);
-    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
     at(PUMP_TOTAL_MS, () => {
       setHidden(false);
       setSides({ left: 'throw', right: 'throw' });
     });
-    at(PUMP_TOTAL_MS + 900, () => setSides({ left: 'win', right: 'rest' }));
-    at(PUMP_TOTAL_MS + 900, () => setRunning(false));
+    strike('left', PUMP_TOTAL_MS + 900);
+    at(PUMP_TOTAL_MS + 900 + SPECIAL_TIMING.end, () => setRunning(false));
   };
+
+  const shooter = special ? (special.from === 'left' ? left : right) : null;
+  const target = special ? (special.from === 'left' ? right : left) : null;
 
   const pose = hidden ? 'fist' : poseForMove(move);
   const rig = (side: 'left' | 'right', size?: number) => {
@@ -110,17 +139,32 @@ export function RigLab() {
 
       <section className="lab-stage" aria-label="Fighters at full size">
         <figure className="lab-fighter">
-          <div className="lab-fighter-art">{rig('left')}</div>
+          <div className="lab-fighter-art" ref={boxes.left}>
+            {rig('left')}
+          </div>
           <figcaption>
             <b>{left.fighter.name}</b> {left.fighter.art}
           </figcaption>
         </figure>
         <figure className="lab-fighter lab-fighter--right">
-          <div className="lab-fighter-art">{rig('right')}</div>
+          <div className="lab-fighter-art" ref={boxes.right}>
+            {rig('right')}
+          </div>
           <figcaption>
             <b>{right.fighter.name}</b> {right.fighter.art}
           </figcaption>
         </figure>
+        {special && shooter && target ? (
+          <SpecialFx
+            key={`${special.take}-${leftId}-${rightId}`}
+            winnerId={shooter.fighter.id}
+            loserId={target.fighter.id}
+            from={special.from}
+            winnerRef={boxes[special.from]}
+            loserRef={boxes[special.from === 'left' ? 'right' : 'left']}
+            onDone={() => setSpecial(null)}
+          />
+        ) : null}
       </section>
 
       <p className="lab-readout" aria-live="polite">
@@ -128,6 +172,7 @@ export function RigLab() {
         {STATE_LABEL[sides.left]} · {right.fighter.shortName} {STATE_LABEL[sides.right]}
         {silhouette ? ' · silhouette' : ''}
         {vector ? ' · vector source' : ''}
+        {shooter && target ? ` · ${shooter.fighter.special.label}: ${shooter.fighter.shortName} at ${target.fighter.shortName}` : ''}
       </p>
 
       <section className="lab-controls" aria-label="Rig controls">
@@ -169,6 +214,15 @@ export function RigLab() {
               {STATE_LABEL[s]}
             </button>
           ))}
+        </div>
+        <div className="lab-group" role="group" aria-labelledby="lab-special">
+          <span id="lab-special" className="eyebrow">Special</span>
+          <button type="button" className="chip" onClick={() => fire('left')}>
+            {left.fighter.special.label} from the left
+          </button>
+          <button type="button" className="chip" onClick={() => fire('right')}>
+            {right.fighter.special.label} from the right
+          </button>
         </div>
         <div className="lab-group">
           <button type="button" className="chip" aria-pressed={silhouette} onClick={() => setSilhouette((v) => !v)}>

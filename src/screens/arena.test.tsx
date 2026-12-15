@@ -57,21 +57,51 @@ describe('arenaView', () => {
     expect(atReveal.hit).toBeNull();
 
     const impact = step(reveal, { type: 'revealed' });
-    const atImpact = arenaView(impact, 0, HANDLE);
+    // Beat 0: the special is in the air. Both throws are still out, and nobody is hit yet.
+    const flying = arenaView(impact, 0, HANDLE);
+    expect(flying.winner).toBe('player');
+    expect(flying.health).toEqual({ player: 3, opponent: 3 });
+    expect(flying.hit).toBeNull();
+    expect(flying.arm).toEqual({ player: 'throw', opponent: 'throw' });
+    expect(flying.roundLabel).toBe('Round 1');
+    expect(flying.callout).toBe('You score');
+    expect(flying.status).toBe('You win the round. You 1–0.');
+    // Beat 1: it lands. The loser is hit, drops the throw and loses a segment.
+    const atImpact = arenaView(impact, 1, HANDLE);
     expect(atImpact.health).toEqual({ player: 3, opponent: 2 });
     expect(atImpact.roundLabel).toBe('Round 1');
-    expect(atImpact.callout).toBe('You score');
-    expect(atImpact.status).toBe('You win the round. You 1–0.');
     expect(atImpact.hit).toBe('opponent');
-    expect(atImpact.arm).toEqual({ player: 'win', opponent: 'rest' });
+    expect(atImpact.arm).toEqual({ player: 'throw', opponent: 'rest' });
+    // Beat 2: the winner raises an arm.
+    expect(arenaView(impact, 2, HANDLE).arm).toEqual({ player: 'win', opponent: 'rest' });
+    // The status line never changes within the impact, so it is announced once.
+    expect(new Set([0, 1, 2].map((b) => arenaView(impact, b, HANDLE).status)).size).toBe(1);
 
-    const lostImpact = arenaView(step(toReveal(startRounds(), 'strike', 'guard'), { type: 'revealed' }), 0, HANDLE);
+    const lostImpact = arenaView(step(toReveal(startRounds(), 'strike', 'guard'), { type: 'revealed' }), 1, HANDLE);
     expect(lostImpact.callout).toBe('CPU scores');
     expect(lostImpact.status).toBe(`${HANDLE} wins the round. You 0–1.`);
+    expect(lostImpact.hit).toBe('player');
+    expect(lostImpact.health).toEqual({ player: 2, opponent: 3 });
 
     const next = arenaView(step(impact, { type: 'impactDone' }), 0, HANDLE);
     expect(next.roundLabel).toBe('Round 2');
     expect(next.status).toBe('Round 2. You 1–0.');
+  });
+
+  it("names the winner's special during the impact, and only then", () => {
+    const specials = { player: 'Rising Sun', opponent: 'Eight Limbs' };
+    const reveal = toReveal(startRounds(), 'guard', 'strike');
+    expect(arenaView(reveal, 0, HANDLE, specials).note).toBe('');
+    const won = arenaView(step(reveal, { type: 'revealed' }), 0, HANDLE, specials);
+    expect(won.note).toBe('Rising Sun');
+    expect(won.status).toBe('Rising Sun lands. You win the round. You 1–0.');
+    const lost = arenaView(step(toReveal(startRounds(), 'strike', 'guard'), { type: 'revealed' }), 0, HANDLE, specials);
+    expect(lost.note).toBe('Eight Limbs');
+    expect(lost.status).toBe(`Eight Limbs lands. ${HANDLE} wins the round. You 0–1.`);
+    // A tie has no winner, so no special.
+    const tie = arenaView(step(toReveal(startRounds(), 'strike', 'strike'), { type: 'revealed' }), 0, HANDLE, specials);
+    expect(tie.note).toBe('');
+    expect(tie.winner).toBeNull();
   });
 
   it('replays a tie as the same round', () => {
@@ -96,8 +126,9 @@ describe('arenaView', () => {
     expect(arenaView(reveal, 0, HANDLE).roundLabel).toBe('Final round');
     expect(arenaView(reveal, 0, HANDLE).status).not.toMatch(/win|lose/i);
     const impact = step(reveal, { type: 'revealed' });
-    expect(arenaView(impact, 0, HANDLE).roundLabel).toBe('Final round');
-    expect(arenaView(impact, 0, HANDLE).health).toEqual({ player: 1, opponent: 0 });
+    for (const beat of [0, 1, 2]) expect(arenaView(impact, beat, HANDLE).roundLabel).toBe('Final round');
+    expect(arenaView(impact, 0, HANDLE).health).toEqual({ player: 1, opponent: 1 });
+    expect(arenaView(impact, 1, HANDLE).health).toEqual({ player: 1, opponent: 0 });
 
     const over = arenaView(step(impact, { type: 'impactDone' }), 0, HANDLE);
     expect(over.roundLabel).toBe('Match over');
