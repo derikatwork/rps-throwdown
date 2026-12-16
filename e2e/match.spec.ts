@@ -1,5 +1,7 @@
 // Milestone 3's check: a complete best-of-five is playable start to finish, on desktop
-// and on a phone; milestone 4's: all eight fighters are there to play. Most tests drive
+// and on a phone; milestone 4's: all eight fighters are there to play; milestone 5's:
+// each round's winner fires their own special from their own side (the specials
+// themselves are checked in e2e/specials.spec.ts). Most tests drive
 // a fake clock so a match takes seconds, not a minute; one plays at real speed to prove
 // the real timers line up.
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
@@ -18,6 +20,8 @@ type Played = {
   /** Anything that showed a pick before the throw. */
   leaks: string[];
   statuses: Set<string>;
+  /** Each special seen: "fighter:side:moving" or "fighter:side:still". */
+  specials: Set<string>;
 };
 
 /** Collect console errors, page errors, CSP violations and requests to other hosts. */
@@ -63,6 +67,8 @@ type Snapshot = {
   opponentHtml: string;
   opponentPose: string;
   canPick: boolean;
+  fx: string[];
+  fighters: { player: string; opponent: string };
 };
 
 /** Read everything at one instant, so a phase change can't fall between two reads. */
@@ -78,6 +84,13 @@ function snapshot(page: Page): Promise<Snapshot> {
       opponentHtml: opponent?.outerHTML ?? '',
       opponentPose: opponent?.querySelector('[data-fighter]')?.getAttribute('data-pose') ?? '',
       canPick: document.querySelector('.throw-btn')?.getAttribute('aria-disabled') === 'false',
+      fx: [...document.querySelectorAll('.fx-special')].map(
+        (e) => `${e.getAttribute('data-special')}:${e.getAttribute('data-from')}:${e.hasAttribute('data-still') ? 'still' : 'moving'}`,
+      ),
+      fighters: {
+        player: document.querySelector('.arena-fighter--player [data-fighter]')?.getAttribute('data-fighter') ?? '',
+        opponent: opponent?.querySelector('[data-fighter]')?.getAttribute('data-fighter') ?? '',
+      },
     };
   });
 }
@@ -88,7 +101,7 @@ function snapshot(page: Page): Promise<Snapshot> {
  */
 async function playMatch(page: Page, info: TestInfo, input: Input, fakeClock: boolean): Promise<Played> {
   const buttons = page.getByRole('navigation', { name: 'Your throw' }).getByRole('button');
-  const played: Played = { throws: 0, hiddenOpponent: new Set(), revealedPoses: [], leaks: [], statuses: new Set() };
+  const played: Played = { throws: 0, hiddenOpponent: new Set(), revealedPoses: [], leaks: [], statuses: new Set(), specials: new Set() };
   let lastPhase = '';
   let picks = 0;
 
@@ -103,6 +116,16 @@ async function playMatch(page: Page, info: TestInfo, input: Input, fakeClock: bo
       // Compare the opponent's markup once both sides have locked in, when the bot's
       // move exists but must not show.
       if (now.phase === 'pumping') played.hiddenOpponent.add(now.opponentHtml.replace(/ data-state="[^"]*"/, ''));
+    }
+
+    // A special shows only during the impact, one at a time, fired by the winner's own
+    // fighter from the winner's own side.
+    if (now.fx.length > 0 && now.phase !== 'impact') played.leaks.push(`a special left on screen while ${now.phase}`);
+    if (now.fx.length > 1) played.leaks.push(`${now.fx.length} specials at once`);
+    for (const fx of now.fx) {
+      const [fighter, from] = fx.split(':');
+      if (fighter !== now.fighters[from === 'left' ? 'player' : 'opponent']) played.leaks.push(`${fx} fired from the wrong side`);
+      played.specials.add(fx);
     }
 
     if (now.phase === 'reveal' && lastPhase !== 'reveal') {
@@ -141,6 +164,8 @@ async function expectFinished(page: Page, played: Played) {
   expect(played.leaks).toEqual([]);
   expect(played.hiddenOpponent.size).toBe(1);
   expect([...played.hiddenOpponent][0]).toContain('data-pose="fist"');
+  // Every match has decisive rounds, so at least one special fired.
+  expect(played.specials.size).toBeGreaterThan(0);
 }
 
 test.describe('a best-of-five', () => {
@@ -159,6 +184,7 @@ test.describe('a best-of-five', () => {
 
     const played = await playMatch(page, info, 'pointer', true);
     await expectFinished(page, played);
+    expect([...played.specials].every((fx) => fx.endsWith(':moving'))).toBe(true);
     await expect(page.locator('main.result')).toContainText(handle);
 
     await press(page.getByRole('button', { name: 'Rematch' }), info);
@@ -202,6 +228,8 @@ test.describe('a best-of-five', () => {
     await startMatch(page, info);
     const played = await playMatch(page, info, 'pointer', false);
     await expectFinished(page, played);
+    // With reduced motion each special is one still picture.
+    expect([...played.specials].every((fx) => fx.endsWith(':still'))).toBe(true);
     expect(problems).toEqual([]);
   });
 });

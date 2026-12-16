@@ -1,8 +1,8 @@
 # Rock Paper Scissors Throwdown
 
-![Rei Tamura, in a white gi on the Hall of the Shrine, throws rock and beats Mei Lin Fok's scissors in the Harbour Loft, where a junk boat sails past the window. "YOU SCORE" is stamped across the split arena.](docs/screenshots/arena.png)
+![Rei Tamura, in a white gi on the Hall of the Shrine, throws rock and beats Nok Chaiyo's scissors in the Rooftop Stadium. Rei's special, Rising Sun, has landed on Nok as a white shockwave ring, and "RISING SUN" and "YOU SCORE" are stamped across the split arena.](docs/screenshots/arena.png)
 
-An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. First to three wins.
+An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage and a signature special, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. Win a throw and your special hits the other fighter. First to three wins.
 
 The full design is in [SPEC.md](SPEC.md). This README describes the finished game and marks what is built so far: see [Status](#status).
 
@@ -13,7 +13,7 @@ The full design is in [SPEC.md](SPEC.md). This README describes the finished gam
 1. **Pick.** You have five seconds to choose rock, paper or scissors, with the three buttons or the keys 1, 2 and 3 (R, P and S work too). If the clock runs out, the game throws for you and says so.
 2. **Pump.** Once both sides are locked in, both fighters pump a fist three times while the callouts read **Rock, Paper, Scissors**.
 3. **Shoot!** Both throws are revealed together, each fighter's hand changes shape, and the seam between the two stages flashes.
-4. **Impact.** The winner's signature special hits the loser, who flashes and loses one of three health segments. A tie replays the round with no damage.
+4. **Impact.** The winner's signature special crosses the gap and hits the loser, who flashes and loses one of three health segments. Its name shows over the callout. A tie replays the round with no damage.
 
 A match is best of five: the first fighter to break all three of the other's segments wins.
 
@@ -68,7 +68,24 @@ Eight original fighters, each built on a real martial art. The names and designs
 | Ozeki Tetsuya | Sumo | The Dohyo | Tsuppari Wall | Immovable | Land 5 finishers |
 | Ravi Menon | Kalaripayattu | Backwater Temple | Serpent Strike | Coil of the Serpent | Beat every other fighter at least once |
 
-All eight are in the game. Specials arrive in milestone 5 and finishers in milestone 6.
+All eight are in the game, each with their special. Finishers arrive in milestone 6.
+
+### Specials
+
+Every fighter has their own special, drawn in the same pixels as the fighters and in their own colour. It fires from whichever side the winner stands on.
+
+| Special | Fighter | What you see |
+|---|---|---|
+| Rising Sun | Rei | A reverse punch sends a white streak across the gap, then white shockwave rings spread from the hit |
+| Eight Limbs | Nok | A flying knee's red spark arcs over and bursts in eight red spikes |
+| Thunder Axe | Ji-woo | A spinning kick whips a blue arc over the top, and lightning cracks where it lands |
+| Ginga Reversal | Ana | An inverted kick swings a golden arc up from the floor and lands with a star |
+| Chain Punch | Mei Lin | Six jade-green fists land one after another on the centre line |
+| Tenchi Throw | Dmitri | Dmitri lifts the opponent, slams them down, and dust bursts along the floor |
+| Tsuppari Wall | Tetsuya | Two palm thrusts push the opponent back, and shock rings run along the ground |
+| Serpent Strike | Ravi | Ravi lunges, and an orange ribbon whips in low with a snake's bite |
+
+With reduced motion turned on, each shows as one still picture at the moment it lands, and nobody moves.
 
 ### Progression
 
@@ -103,6 +120,10 @@ The roster in colour and in solid black, as locked fighters will stand on the se
 
 The eight stages at their 16-bit resolution, 320×180 pixels each.
 
+<img src="docs/screenshots/specials.png" alt="The eight specials, two frames each, with the winner on the left on their home stage: Rei's white streak and shockwave ring, Nok's red spark and burst, Ji-woo's blue arc and lightning bolt, Ana's golden arc, Mei Lin's green fists, Dmitri lifting Tetsuya with dust on the floor, Tetsuya's palm prints and ground ring, and Ravi's orange ribbon striking low.">
+
+Each special in flight and as it lands.
+
 <img src="docs/screenshots/phone.png" width="300" alt="The arena on a phone in portrait: Rei and Tetsuya on their split stages, their short names in the HUD, the PICK callout, and the Rock, Paper and Scissors buttons along the bottom.">
 
 On a phone, the arena fills the screen and the three throws sit under your thumb.
@@ -115,7 +136,9 @@ Each fighter is drawn as vector art on a shared rig, and each stage as a layered
 - Stages become 320×180-pixel scenes, cut down to 28 colours, with dithered gradients.
 - Moving parts are separate layers: cherry petals, floodlight cones, rain and neon, surf, a boat crossing a window, dust motes, tassels and lamp flames.
 
-The game draws this pixel data as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
+The specials don't go through the generator. They are drawn straight onto the sprite grid in code, in four tones of each fighter's colour, so an effect pixel is the same size as a fighter pixel.
+
+The game draws all of this as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
 
 ## Status
 
@@ -127,7 +150,7 @@ Built milestone by milestone, following the build order in the spec.
 | 2 | The rig and two fighters | Done |
 | 3 | Two stages and the arena, and the 16-bit look | Done |
 | 4 | Remaining six fighters and stages | Done |
-| 5 | Specials | Not started |
+| 5 | Specials | Done |
 | 6 | Finishers | Not started |
 | 7 | Supabase and auth | Not started |
 | 8 | Progression and the account page | Not started |
@@ -153,7 +176,7 @@ npm test
 npm run build
 ```
 
-The end-to-end tests play full matches in Chromium against the production build. The first time, install the browser:
+The end-to-end tests play full matches and fire every special from both sides, in Chromium against the production build. The first time, install the browser:
 
 ```bash
 npx playwright install chromium
@@ -175,7 +198,7 @@ To retake the screenshots in this README (also with that Chromium), run:
 npm run screenshots
 ```
 
-`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
+`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU with a special on every round win, and the result screen with Rematch, Change fighter and Title.
 
 ### Rig lab
 
@@ -186,12 +209,13 @@ http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighter
 - **Arm** sets rest (48°), pump (three swings between 48° and 12°), throw (0°) or win (−46°).
 - **Silhouette** draws both in solid black, as locked fighters will appear.
 - **Vector source** swaps the 16-bit sprites for the vector art they are generated from.
-- **Play a round** runs the arena's timing: three pumps with closed fists, the picks shown on the throw, then the left fighter raises an arm.
+- **Play a round** runs the arena's timing: three pumps with closed fists, the picks shown on the throw, then the left fighter's special hits the right one and the left raises an arm.
+- **Special** fires either fighter's special at the other, from the left or from the right.
 - Below, the same pair at 48, 96 and 160 px tall.
 - **The roster, in colour and in black:** all eight side by side, then as silhouettes, to compare their shapes.
 - **On every stage:** one fighter on all eight stages, standing where the arena puts the player and the opponent. **Whose row** picks the fighter, or **All** shows all 64 pairings.
 
-With reduced motion turned on in the OS, the pump and the idle breathing stop and the arm snaps between frames.
+With reduced motion turned on in the OS, the pump and the idle breathing stop, the arm snaps between frames, and a special shows as one still picture.
 
 ## Layout
 
@@ -224,6 +248,9 @@ src/
     seam.ts      the arena's 1-pixel seam and the clip paths either side of it
     data/        generated by npm run pixelate; do not edit by hand
     roster.test.ts  milestone 4's check: distinct silhouettes, every fighter legible on every stage
+  fx/            effects drawn over the arena (milestone 5)
+    pixels.ts    a sparse pixel canvas and the shapes the effects are drawn with
+    specials.tsx one reel of frames per fighter, and <SpecialFx>, which places and plays it
   screens/       Title, Select, Arena and Result (milestone 3)
     Arena.tsx    the split-diagonal arena, HUD and round clock
   lab/           rig lab, the fighters' test bench (at #lab)
@@ -233,7 +260,7 @@ src/
   App.tsx        screen flow: title, select, arena, result
 scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate)
 scripts/screenshots/   retakes the README screenshots (npm run screenshots)
-e2e/                   Playwright: full matches on desktop and phone, and the whole roster on select
+e2e/                   Playwright: full matches on desktop and phone, the whole roster on select, every special
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
@@ -242,7 +269,7 @@ docs/screenshots/      the README screenshots (documentation only, not part of t
 .github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
 ```
 
-The build is about 565 kB of JavaScript (152 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. `vite.config.ts` sets the size warning just above that, so a jump still warns.
+The build is about 582 kB of JavaScript (159 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials are drawn by code, and add about 17 kB. `vite.config.ts` sets the size warning at 700 kB, so a jump still warns.
 
 The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles, fonts and connections. The dev server leaves it out, because hot reloading needs inline scripts.
 
@@ -276,7 +303,7 @@ Milestone 3 (stages and the arena):
 - **The callouts** read Rock, Paper, Scissors across the three pumps, then Shoot! on the reveal, as in the original prototype. The spec's "strike — guard — grapple — throw" was changed to match the point above.
 - **The CPU decides** as each pick phase opens, from completed exchanges only. It then "thinks" for its delay before showing Locked in. Its move stays out of the rendered state until the throw (review R4).
 - **Health and the round counter change at the impact**, not at the throw, so the reveal doesn't give the result away.
-- **The winner's special** (step 6 of the round sequence) arrives with milestone 5. Until then the loser takes the hit-stun flash and loses a segment.
+- **The winner's special** (step 6 of the round sequence) arrived in milestone 5: see below.
 - **The split:** the player's home stage is on the left and the CPU's on the right. The seam runs from 56% of the width at the top to 44% at the bottom.
 - **The arena frame is never wider than 2.3 times its height.** With `xMidYMid slice`, a wider frame would crop the ground line at y=460 off the bottom, so wider screens get dark bars at the sides.
 - **The floodlight flicker is kept shallow**, with dips at least a second apart, to stay well clear of photosensitive-seizure limits. With reduced motion turned on, it stops.
@@ -299,3 +326,15 @@ Milestone 4 (the other six fighters and stages):
 - **The fighter-select grid** is four across on wide screens and two across on phones. Cards in a row share the height of the tallest, since a long name runs to two lines.
 - **Each fighter record has a `shortName`**, the name they go by (Ji-woo, Mei Lin, Tetsuya), which the spec's `Fighter` type doesn't have. The HUD shows it on screens narrower than 600 px, where full names would be cut off. "Ozeki Tetsuya" would otherwise read as his rank.
 - **The neon signs dim very slightly**, so that even the brightest changes by less than 0.1 in relative luminance and no dip counts as a flash. The QA and red-team findings are in [the milestone 4 review](docs/reviews/milestone-4.md).
+
+Milestone 5 (specials):
+
+- **The impact has three beats.** The special leaves the winner's fist as the impact starts and lands at 320 ms. Then the loser flashes, drops their arm and loses the segment, and the health bar changes. The winner raises an arm at 640 ms, and every special is over by 900 ms, well inside the 1.2 s impact. `SPECIAL_TIMING` sets them.
+- **Specials are pixel art drawn by code**, not pixelated from vector art like the fighters. Each is a short reel of frames on the fighters' 62×90 sprite grid, in four tones of the fighter's special colour: white, the colour, and two darker shades. The game draws them as SVG paths, so there are still no raster images.
+- **One reel serves both sides.** The arena places the two fighters symmetrically, so each reel is drawn for a winner on the left and mirrored as a whole when the winner is on the right. Distances are worked out from the fighters' real boxes, so a special still lands on the body on a phone, where the fighters stand closer.
+- **The sprites have no kick frames**, so the kicks and the knee (Nok, Ji-woo and Ana) are shown by their path and their impact rather than by the leg. Dmitri, Tetsuya and Ravi do move: Dmitri lifts and drops the loser, Tetsuya's palms push the loser back, and Ravi lunges. Every move is in whole pixels and ends where it started.
+- **Each fighter's special is drawn by its own function.** The spec's `kind` field stays on each record, but it doesn't choose the drawing, since Ji-woo and Ana share the kind `arc` and look nothing alike.
+- **"All eight fire in the correct direction on both sides of the screen"** is checked twice. Unit tests run every reel against two opponents at three gaps: the front edge never moves back toward the winner, and the hit lands inside the loser's box and touches their body. The end-to-end tests fire all eight from both sides in the rig lab, step through the frames on screen, and check where each one starts and lands.
+- **"Clean up their DOM nodes"**: a special removes itself when its last frame ends, or straight away if the arena moves on or the screen closes, and cancels its moves on the fighters. The end-to-end tests check that no effect nodes, animations or transforms are left, and the match tests check that a special only shows during an impact, on the winner's side.
+- **The specials play through the Web Animations API**, not CSS keyframes, so each frame's timing comes from the reel's data, the arena learns when the last frame ends, and leaving the screen cancels them.
+- **No special can count as a flash.** No frame draws more than 1,000 sprite pixels at once, under the area WCAG 2.3.1 allows a flash. Mei Lin's six strikes come 56 ms apart, so this matters. Rei's rings stay white for longer than the loser's white hit flash, which would otherwise hide them. The QA and red-team findings are in [the milestone 5 review](docs/reviews/milestone-5.md).

@@ -1,0 +1,14 @@
+/* Effects drawn over the fighters: specials now, finishers in milestone 6. The overlay
+   covers the box holding both fighters; its frames start hidden and the Web Animations
+   API shows each one for its slot (src/fx/specials.tsx). */
+.fx-special {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  /* The effect is art, like the sprites under it: it keeps its colours. */
+  forced-color-adjust: none;
+}
+.fx-frame { visibility: hidden; }

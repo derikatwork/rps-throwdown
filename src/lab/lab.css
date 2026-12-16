@@ -31,6 +31,8 @@
   max-width: 760px;
   padding: 0 8px;
   border-bottom: 4px solid var(--ink-3);
+  /* A special fired here is drawn over both fighters. */
+  position: relative;
 }
 .lab-fighter { display: flex; flex-direction: column; align-items: center; }
 .lab-fighter-art { height: var(--fig-h); }

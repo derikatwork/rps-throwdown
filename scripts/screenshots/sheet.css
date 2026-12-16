@@ -19,3 +19,11 @@
 .stages-art { width: 320px; height: 180px; border: 2px solid var(--ink-3); box-sizing: content-box; }
 .stages figcaption { font-size: 10px; text-transform: uppercase; color: var(--bone); }
 .stages figcaption span { margin-left: 8px; color: var(--signal); }
+
+/* Specials at 2 CSS pixels a sprite pixel: each fighter's in flight, then landing. */
+.specials { display: grid; width: max-content; grid-template-columns: repeat(2, auto); gap: 20px 28px; margin-top: 40px; padding: 24px 28px 28px; background: var(--ink); }
+.specials figure { display: grid; gap: 10px; }
+.specials-pair { display: flex; gap: 6px; }
+.specials svg { display: block; border: 2px solid var(--ink-3); }
+.specials figcaption { font-size: 10px; text-transform: uppercase; color: var(--bone); }
+.specials figcaption span { margin-left: 8px; color: var(--signal); }

@@ -61,6 +61,12 @@ Every stage must have at least one moving layer, and every layer's class must st
 
 Both home stages and the seam share one 320×180 SVG, so they share a pixel grid. The seam is a 1-pixel staircase from 56% of the width at the top to 44% at the bottom, and each stage is clipped to its side of it (`src/pixel/seam.ts`). On each reveal it flashes 3 pixels wide.
 
+### Specials are drawn by code
+
+The specials (milestone 5, `src/fx`) don't go through the generator. Each is a short reel of frames drawn straight into a sparse pixel canvas (`src/fx/pixels.ts`) with a few shape helpers: lines, arcs, rings, discs and small stamped pictures such as Tetsuya's palm. The canvas uses the sprite grid, so an effect pixel is the same size as a fighter pixel. Each special has four tones: white, the fighter's special colour, and that colour mixed 40% and 70% toward the ink outline colour.
+
+A reel is drawn for a winner on the left, facing right, with the loser's box a measured gap away. On the right it is mirrored as a whole. The frames are SVG paths, one per tone, shown and hidden in whole steps through the Web Animations API, so effects move the way the sprites do. The reels are plain data, so unit tests check every one for direction, reach, timing and flash area without a browser.
+
 ## Keeping the data in step with the art
 
 Running the generator records a hash of all the markup it read, plus `GENERATOR_VERSION` and the sizes (`src/pixel/data/source.ts`). A unit test rebuilds the markup in Node and compares hashes. If anyone changes a fighter, the rig, a stage or the sizes without regenerating, `npm test` fails and says to run `npm run pixelate`. Bump `GENERATOR_VERSION` when a change to the generator itself (the quantizer or the page that renders the art) alters its output; milestone 4 bumped it to 2 for clipped layers.
