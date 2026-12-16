@@ -71,12 +71,30 @@ describe('round flow', () => {
     expect(next.match.round).toBe(2);
   });
 
-  it('ends after the third segment and ignores anything after that', () => {
+  it('ends a 3–0 in the finisher, and ignores anything after that', () => {
     let s = startRounds();
     for (let i = 0; i < 3; i++) s = step(exchange(s, 'strike', 'grapple'), { type: 'impactDone' });
-    expect(s.phase).toBe('over');
+    expect(s.phase).toBe('finisher');
     expect(s.match.status).toBe('won');
-    for (const e of [{ type: 'begin' }, { type: 'pick', move: 'guard' }, { type: 'impactDone' }] as RoundEvent[]) expect(step(s, e)).toBe(s);
+    for (const e of [{ type: 'begin' }, { type: 'pick', move: 'guard' }, { type: 'impactDone' }, { type: 'revealed' }] as RoundEvent[]) expect(step(s, e)).toBe(s);
+  });
+
+  // SPEC milestone 6: a finisher fires on a perfect win and never on a 3–1 or 3–2.
+  it.each([
+    ['3–0', [['strike', 'grapple'], ['strike', 'grapple'], ['strike', 'grapple']], 'finisher'],
+    ['3–0 with ties', [['strike', 'strike'], ['strike', 'grapple'], ['guard', 'guard'], ['strike', 'grapple'], ['strike', 'grapple']], 'finisher'],
+    ['3–1', [['strike', 'guard'], ['strike', 'grapple'], ['strike', 'grapple'], ['strike', 'grapple']], 'over'],
+    ['3–2', [['strike', 'guard'], ['strike', 'grapple'], ['strike', 'guard'], ['strike', 'grapple'], ['strike', 'grapple']], 'over'],
+    ['0–3', [['strike', 'guard'], ['strike', 'guard'], ['strike', 'guard']], 'over'],
+    ['2–3', [['strike', 'grapple'], ['strike', 'guard'], ['strike', 'grapple'], ['strike', 'guard'], ['strike', 'guard']], 'over'],
+  ] as Array<[string, Array<[Move, Move]>, string]>)('ends a %s in %s', (_, script, phase) => {
+    let s = startRounds();
+    for (const [mine, theirs] of script) {
+      s = exchange(s, mine, theirs);
+      if (s.phase === 'impact') s = step(s, { type: 'impactDone' });
+    }
+    expect(s.match.status).not.toBe('playing');
+    expect(s.phase).toBe(phase);
   });
 
   it('plays a full best-of-five with ties and both sides scoring', () => {

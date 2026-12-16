@@ -79,6 +79,51 @@ try {
     await context.close();
   }
 
+  // A perfect win: a seeded match against Ana that the player wins 3–0 as Rei (the same
+  // seed and throws as the "perfect" fixture in e2e/outcomes.ts), held at the moment
+  // Thousand Fists lands.
+  {
+    const { page, context, errors } = await open(desktop);
+    await page.addInitScript(() => {
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (a) => {
+        if (a instanceof Uint32Array && a.length === 1) {
+          a[0] = 20261216;
+          return a;
+        }
+        return real(a);
+      };
+      window.__anims = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...args) {
+        const a = animate.apply(this, args);
+        window.__anims.push(a);
+        return a;
+      };
+    });
+    await page.reload();
+    await toArena(page);
+    if ((await page.locator('.arena-fighter--opponent [data-fighter]').getAttribute('data-fighter')) !== 'ana') throw new Error('The seed no longer draws Ana');
+    for (const key of ['3', '1', '3', '2']) {
+      await page.waitForSelector('main.arena[data-phase="picking"]', { timeout: 15_000 });
+      await page.keyboard.press(key);
+      await page.waitForSelector('main.arena:not([data-phase="picking"])');
+    }
+    await page.waitForSelector('.fx-finisher-reel', { timeout: 20_000 });
+    // FINISHER_TIMING.attack (1100 ms) and the flurry's contact (1120 ms), plus a little.
+    await page.evaluate(() => {
+      for (const a of window.__anims) {
+        if (a.playState === 'finished' || a.playState === 'idle') continue;
+        a.pause();
+        a.currentTime = 2240;
+      }
+    });
+    await page.waitForTimeout(100);
+    await page.locator('.arena-stage').screenshot({ path: out('perfect.png') });
+    if (errors.length) throw new Error(errors.join('\n'));
+    await context.close();
+  }
+
   // The arena on a phone, waiting for the pick.
   {
     const { page, context, errors } = await open(devices['Pixel 7']);
@@ -98,10 +143,11 @@ try {
     await page.locator('.lineup').screenshot({ path: out('lineup.png') });
     await page.locator('.stages').screenshot({ path: out('stages.png') });
     await page.locator('.specials').screenshot({ path: out('specials.png') });
+    await page.locator('.finishers').screenshot({ path: out('finishers.png') });
     if (errors.length) throw new Error(errors.join('\n'));
     await context.close();
   }
-  console.log('docs/screenshots: title, select, arena, phone, sprites, lineup, stages, specials');
+  console.log('docs/screenshots: title, select, arena, perfect, phone, sprites, lineup, stages, specials, finishers');
 } finally {
   await browser.close();
   await server.close();

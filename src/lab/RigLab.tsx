@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ROSTER, entryById } from '../fighters';
 import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
+import { Finisher } from '../fx/finishers';
 import { SPECIAL_TIMING, SpecialFx } from '../fx/specials';
 import { MOVES, MOVE_NAME, type Move } from '../game/types';
 import { PixelFighter, PixelStage } from '../pixel/PixelArt';
@@ -56,6 +57,8 @@ export function RigLab() {
   const [hidden, setHidden] = useState(false);
   // A special in flight: which side fired it, and a count so firing again starts it over.
   const [special, setSpecial] = useState<{ from: Side; take: number } | null>(null);
+  // A finisher playing, the same way: which side lands it, and a count.
+  const [finisher, setFinisher] = useState<{ from: Side; take: number } | null>(null);
   const shots = useRef(0);
   const boxes = { left: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) };
   const timers = useRef<number[]>([]);
@@ -67,6 +70,7 @@ export function RigLab() {
     setRunning(false);
     setHidden(false);
     setSpecial(null);
+    setFinisher(null);
   };
 
   // A side's special, on the arena's beats: both throws out, the hit, the winner's arm up.
@@ -86,6 +90,13 @@ export function RigLab() {
     strike(from);
   };
   useEffect(() => cancelSequence, []);
+
+  // A side's finisher, as a perfect win ends: both fighters at rest, and it plays out.
+  const finish = (from: Side) => {
+    cancelSequence();
+    setSides({ left: 'rest', right: 'rest' });
+    setFinisher({ from, take: ++shots.current });
+  };
 
   const setBoth = (state: ArmState) => {
     cancelSequence();
@@ -111,6 +122,8 @@ export function RigLab() {
 
   const shooter = special ? (special.from === 'left' ? left : right) : null;
   const target = special ? (special.from === 'left' ? right : left) : null;
+  const finishing = finisher ? (finisher.from === 'left' ? left : right) : null;
+  const finished = finisher ? (finisher.from === 'left' ? right : left) : null;
 
   const pose = hidden ? 'fist' : poseForMove(move);
   const rig = (side: 'left' | 'right', size?: number) => {
@@ -137,35 +150,46 @@ export function RigLab() {
         </h1>
       </header>
 
-      <section className="lab-stage" aria-label="Fighters at full size">
-        <figure className="lab-fighter">
-          <div className="lab-fighter-art" ref={boxes.left}>
-            {rig('left')}
-          </div>
-          <figcaption>
-            <b>{left.fighter.name}</b> {left.fighter.art}
-          </figcaption>
-        </figure>
-        <figure className="lab-fighter lab-fighter--right">
-          <div className="lab-fighter-art" ref={boxes.right}>
-            {rig('right')}
-          </div>
-          <figcaption>
-            <b>{right.fighter.name}</b> {right.fighter.art}
-          </figcaption>
-        </figure>
-        {special && shooter && target ? (
-          <SpecialFx
-            key={`${special.take}-${leftId}-${rightId}`}
-            winnerId={shooter.fighter.id}
-            loserId={target.fighter.id}
-            from={special.from}
-            winnerRef={boxes[special.from]}
-            loserRef={boxes[special.from === 'left' ? 'right' : 'left']}
-            onDone={() => setSpecial(null)}
+      {/* While a finisher plays the frame clips it, as the arena's does. */}
+      <div className={finisher ? 'lab-frame lab-frame--finisher' : 'lab-frame'}>
+        <section className="lab-stage" aria-label="Fighters at full size" data-finisher-camera="">
+          <figure className="lab-fighter">
+            <div className="lab-fighter-art" ref={boxes.left}>
+              {rig('left')}
+            </div>
+            <figcaption>
+              <b>{left.fighter.name}</b> {left.fighter.art}
+            </figcaption>
+          </figure>
+          <figure className="lab-fighter lab-fighter--right">
+            <div className="lab-fighter-art" ref={boxes.right}>
+              {rig('right')}
+            </div>
+            <figcaption>
+              <b>{right.fighter.name}</b> {right.fighter.art}
+            </figcaption>
+          </figure>
+          {special && shooter && target ? (
+            <SpecialFx
+              key={`${special.take}-${leftId}-${rightId}`}
+              winnerId={shooter.fighter.id}
+              loserId={target.fighter.id}
+              from={special.from}
+              winnerRef={boxes[special.from]}
+              loserRef={boxes[special.from === 'left' ? 'right' : 'left']}
+              onDone={() => setSpecial(null)}
+            />
+          ) : null}
+        </section>
+        {finisher && finishing && finished ? (
+          <Finisher
+            key={`${finisher.take}-${leftId}-${rightId}`}
+            winner={{ id: finishing.fighter.id, box: boxes[finisher.from] }}
+            loser={{ id: finished.fighter.id, box: boxes[finisher.from === 'left' ? 'right' : 'left'] }}
+            onComplete={() => setFinisher(null)}
           />
         ) : null}
-      </section>
+      </div>
 
       <p className="lab-readout" aria-live="polite">
         {hidden ? 'Hands closed until the throw' : `${MOVE_LABEL[move]} (${POSE_LABEL[pose]})`} · {left.fighter.shortName}{' '}
@@ -173,6 +197,7 @@ export function RigLab() {
         {silhouette ? ' · silhouette' : ''}
         {vector ? ' · vector source' : ''}
         {shooter && target ? ` · ${shooter.fighter.special.label}: ${shooter.fighter.shortName} at ${target.fighter.shortName}` : ''}
+        {finishing && finished ? ` · ${finishing.fighter.finisher.label}: ${finishing.fighter.shortName} finishes ${finished.fighter.shortName} (any key or tap skips)` : ''}
       </p>
 
       <section className="lab-controls" aria-label="Rig controls">
@@ -222,6 +247,15 @@ export function RigLab() {
           </button>
           <button type="button" className="chip" onClick={() => fire('right')}>
             {right.fighter.special.label} from the right
+          </button>
+        </div>
+        <div className="lab-group" role="group" aria-labelledby="lab-finisher">
+          <span id="lab-finisher" className="eyebrow">Finisher</span>
+          <button type="button" className="chip" onClick={() => finish('left')}>
+            {left.fighter.finisher.label} from the left
+          </button>
+          <button type="button" className="chip" onClick={() => finish('right')}>
+            {right.fighter.finisher.label} from the right
           </button>
         </div>
         <div className="lab-group">

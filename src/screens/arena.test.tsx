@@ -136,13 +136,22 @@ describe('arenaView', () => {
     expect(over.status).toBe('You win the match 3–2.');
   });
 
-  it('calls a 3–0 win perfect', () => {
+  it('hands a 3–0 win to the finisher, which shows PERFECT itself', () => {
     let s = startRounds();
     s = playRound(s, 'guard', 'strike');
     s = playRound(s, 'guard', 'strike');
     s = playRound(s, 'guard', 'strike');
-    expect(s.phase).toBe('over');
-    expect(arenaView(s, 0, HANDLE).callout).toBe('Perfect');
+    expect(s.phase).toBe('finisher');
+    const view = arenaView(s, 0, HANDLE, { player: 'Rising Sun', opponent: 'Eight Limbs' }, 'Thousand Fists');
+    expect(view.callout).toBe('');
+    expect(view.roundLabel).toBe('Match over');
+    expect(view.winner).toBe('player');
+    // The finisher moves the winner's arm itself, from rest; no pick tags, no hit shake.
+    expect(view.arm).toEqual({ player: 'rest', opponent: 'rest' });
+    expect(view.shown).toEqual({ player: null, opponent: null });
+    expect(view.hit).toBeNull();
+    expect(view.health).toEqual({ player: 3, opponent: 0 });
+    expect(view.status).toBe('Perfect! Thousand Fists. You win the match 3–0. Press any key or tap to skip.');
   });
 
   it('says when the timer picked for the player', () => {

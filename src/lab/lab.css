@@ -20,6 +20,10 @@
 }
 .lab-title span { color: var(--signal); font-size: 0.6em; vertical-align: 0.2em; }
 
+/* The frame round the stage clips a finisher as the arena's frame does: its camera push
+   and the loser's fall out of frame. Not otherwise, so a special can reach over the captions. */
+.lab-frame { position: relative; width: 100%; max-width: 760px; }
+.lab-frame--finisher { overflow: hidden; }
 /* Two fighters face each other on a ground line. Height is capped by width so both fit on a phone. */
 .lab-stage {
   --fig-h: min(46vh, 68vw, 380px);

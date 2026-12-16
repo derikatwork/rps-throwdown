@@ -26,9 +26,11 @@ export type MatchSetup = Readonly<{
 /**
  * A fresh match: new seed, new bot, so the pattern model starts from nothing. The bot is
  * Novice until accounts track matches played (milestone 7). A rematch keeps the opponent.
+ * The seed decides the opponent, their handle and every choice the bot makes; tests pass
+ * one to replay a match exactly.
  */
-export function newMatch(id: number, playerId: string, rematchOf?: MatchSetup): MatchSetup {
-  const rng = seededRng(freshSeed());
+export function newMatch(id: number, playerId: string, rematchOf?: MatchSetup, seed: number = freshSeed()): MatchSetup {
+  const rng = seededRng(seed);
   const player = entryById(playerId);
   const opponent = rematchOf?.opponent ?? entryById(pickBotFighter(rng, ROSTER.map((e) => e.fighter.id), playerId));
   const opponentHandle = rematchOf?.opponentHandle ?? botHandle(rng);
