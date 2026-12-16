@@ -2,7 +2,7 @@
 
 ![Rei Tamura, in a white gi on the Hall of the Shrine, throws rock and beats Nok Chaiyo's scissors in the Rooftop Stadium. Rei's special, Rising Sun, has landed on Nok as a white shockwave ring, and "RISING SUN" and "YOU SCORE" are stamped across the split arena.](docs/screenshots/arena.png)
 
-An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. First to three wins.
+An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage and a signature special, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. Win a throw and your special hits the other fighter. First to three wins.
 
 The full design is in [SPEC.md](SPEC.md). This README describes the finished game and marks what is built so far: see [Status](#status).
 
@@ -136,7 +136,9 @@ Each fighter is drawn as vector art on a shared rig, and each stage as a layered
 - Stages become 320×180-pixel scenes, cut down to 28 colours, with dithered gradients.
 - Moving parts are separate layers: cherry petals, floodlight cones, rain and neon, surf, a boat crossing a window, dust motes, tassels and lamp flames.
 
-The game draws this pixel data as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
+The specials don't go through the generator. They are drawn straight onto the sprite grid in code, in four tones of each fighter's colour, so an effect pixel is the same size as a fighter pixel.
+
+The game draws all of this as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
 
 ## Status
 
@@ -174,7 +176,7 @@ npm test
 npm run build
 ```
 
-The end-to-end tests play full matches in Chromium against the production build. The first time, install the browser:
+The end-to-end tests play full matches and fire every special from both sides, in Chromium against the production build. The first time, install the browser:
 
 ```bash
 npx playwright install chromium
@@ -196,7 +198,7 @@ To retake the screenshots in this README (also with that Chromium), run:
 npm run screenshots
 ```
 
-`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU, and the result screen with Rematch, Change fighter and Title.
+`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU with a special on every round win, and the result screen with Rematch, Change fighter and Title.
 
 ### Rig lab
 
