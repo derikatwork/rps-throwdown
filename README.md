@@ -2,7 +2,7 @@
 
 ![Rei Tamura, in a white gi on the Hall of the Shrine, throws rock and beats Nok Chaiyo's scissors in the Rooftop Stadium. Rei's special, Rising Sun, has landed on Nok as a white shockwave ring, and "RISING SUN" and "YOU SCORE" are stamped across the split arena.](docs/screenshots/arena.png)
 
-An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage and a signature special, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. Win a throw and your special hits the other fighter. First to three wins, and win 3–0 without a scratch for your fighter's finisher.
+An arcade fighting game where every exchange is a game of rock, paper, scissors. Eight martial artists, each with a home stage, a signature special and a finisher, settle their fights one throw at a time, drawn in 16-bit pixel art. Rock beats scissors, scissors beats paper, paper beats rock. Win a throw and your special hits the other fighter. First to three wins, and a 3–0 win without a scratch ends with your fighter's finisher.
 
 The full design is in [SPEC.md](SPEC.md). This README describes the finished game and marks what is built so far: see [Status](#status).
 
@@ -15,7 +15,7 @@ The full design is in [SPEC.md](SPEC.md). This README describes the finished gam
 3. **Shoot!** Both throws are revealed together, each fighter's hand changes shape, and the seam between the two stages flashes.
 4. **Impact.** The winner's signature special crosses the gap and hits the loser, who flashes and loses one of three health segments. Its name shows over the callout. A tie replays the round with no damage.
 
-A match is best of five: the first fighter to break all three of the other's segments wins.
+A match is best of five: the first fighter to break all three of the other's segments wins. Win it 3–0 with your health bar still full, and your fighter's finisher plays before the result: see [Perfect wins and finishers](#perfect-wins-and-finishers).
 
 ### The arena
 
@@ -62,6 +62,8 @@ Win a match 3–0 without losing a health segment, and the match doesn't cut to 
 7. The result screen fades in with a **PERFECT** badge beside the score.
 
 Any key, a click or a tap skips straight to the result, and a skipped finisher still counts. With reduced motion turned on, the camera stays put, nothing shakes or flashes, and the whole thing takes 1.3 seconds: PERFECT over one still picture of the finisher, then the pose and the name.
+
+To watch any fighter's finisher without winning 3–0 first, use the **Finisher** buttons in the [rig lab](#rig-lab).
 
 ![Rei's Thousand Fists in the arena: the stage frozen in grey behind a vignette, the camera pushed in, and a flurry of white punch streaks crossing to Ana with a white impact flash on her chest. A Skip button sits in the corner.](docs/screenshots/perfect.png)
 
@@ -114,7 +116,7 @@ With reduced motion turned on, each shows as one still picture at the moment it 
 
 A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages, with the unlock condition and your progress printed underneath ("2 of 5 wins"). When a match unlocks someone, the result screen stops for a **NEW CHALLENGER** card. Unlocks are worked out on the server after each match, never in the browser.
 
-Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play all eight fighters against a Novice CPU.
+Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play all eight fighters against a Novice CPU, and wins, perfects and finishers landed aren't saved anywhere yet.
 
 ## Screenshots
 
@@ -229,7 +231,7 @@ npm run screenshots
 
 ### Rig lab
 
-http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighters:
+http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighters, their specials and their finishers:
 
 - Any two fighters face each other at full size, chosen with **Left fighter** and **Right fighter**. The right one is mirrored.
 - **Hand** switches both lead hands between strike (fist), guard (open palm) and grapple (two fingers).
