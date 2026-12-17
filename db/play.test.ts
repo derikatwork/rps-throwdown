@@ -128,6 +128,11 @@ describe('a ranked match', () => {
   it('forfeits a match left for a new one, and one left idle, as losses', async () => {
     const p = await player('rei');
     const first = await start(p);
+    // Starts are held to the same pace as throws: each one can record a forfeit.
+    const tooSoon = await play(p.token, { action: 'start', fighter: 'rei' });
+    expect(tooSoon.status).toBe(429);
+    expect(tooSoon.body).toMatchObject({ error: 'too_fast', retryAfterMs: 1500 });
+    await sleep(GAP);
     const second = await start(p);
     expect(second.forfeited).toBe(first.match.id);
     expect((await throwOnce(p, first.match.id, 1, 'strike')).body).toMatchObject({ error: 'match_over' });
@@ -140,6 +145,7 @@ describe('a ranked match', () => {
       { result: 'loss', forfeit: true },
       { result: 'loss', forfeit: true },
     ]);
+    expect((await rest('stats?select=wins,losses,current_streak', p.token)).body).toEqual([{ wins: 0, losses: 2, current_streak: 0 }]);
   });
 
   it('refuses an account with no starter, a locked fighter and no session', async () => {

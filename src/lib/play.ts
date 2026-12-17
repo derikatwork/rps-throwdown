@@ -4,7 +4,7 @@
 // the server sent before the pick, and hands the arena the bot's move. It never knows the
 // bot's move before the throw, and it never reports a result: the server records the
 // match itself on the deciding throw.
-import type { RoundAuthority, ThrowAnswer } from '../game/authority';
+import { RoundRefused, type RoundAuthority, type ThrowAnswer } from '../game/authority';
 import { THINKING_MAX_MS, THINKING_MIN_MS } from '../game/bots';
 import { verifyCommitment } from '../game/commit';
 import { MAX_HEALTH } from '../game/engine';
@@ -150,6 +150,9 @@ export class ServerAuthority implements RoundAuthority {
           await sleep(e.retryAfterMs ?? 1500);
         } else if (retryable(e) && attempt < RETRY_DELAYS_MS.length) {
           await sleep(RETRY_DELAYS_MS[attempt]!);
+        } else if (e instanceof PlayCallError && !retryable(e) && e.code !== 'too_fast') {
+          // The server said no (the match is over, the session ended): no retry will help.
+          throw new RoundRefused(e.message);
         } else {
           throw e;
         }
@@ -163,9 +166,9 @@ export class ServerAuthority implements RoundAuthority {
 
   /** The answer must keep the seal's promise and add up: the 3×3 rule and both health bars. */
   async #check(n: number, pick: Move, seal: string, a: ThrowAnswerWire): Promise<void> {
-    if (a.n !== n || !isMove(a.opponent)) throw new Error('The server answered a different throw');
+    if (a.n !== n || !isMove(a.opponent)) throw new RoundRefused('The server answered a different throw.');
     if (!(await verifyCommitment(seal, this.matchId, n, a.opponent, a.nonce))) {
-      throw new Error("The server's move doesn't match the seal it sent before your pick");
+      throw new RoundRefused("The server's move doesn't match the seal it sent before your pick.");
     }
     const outcome = resolve(pick, a.opponent);
     const health = {
@@ -174,7 +177,7 @@ export class ServerAuthority implements RoundAuthority {
     };
     const over = health.player === 0 || health.opponent === 0;
     if (a.outcome !== outcome || a.health.player !== health.player || a.health.opponent !== health.opponent || over !== (a.final !== null) || (!over && !a.next)) {
-      throw new Error("The server's answer doesn't add up");
+      throw new RoundRefused("The server's answer doesn't add up.");
     }
     this.#health = health;
   }

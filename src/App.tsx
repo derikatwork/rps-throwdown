@@ -87,6 +87,8 @@ export function App() {
   const { account, reload } = useAccount();
   const [live, setLive] = useState<ResumeAnswer['live']>(null);
   const [notice, setNotice] = useState('');
+  // Bumped to look for a live match again, such as after leaving one the server refused.
+  const [resumeCheck, setResumeCheck] = useState(0);
 
   useEffect(() => {
     const onHash = () => setLab(isLab());
@@ -118,7 +120,7 @@ export function App() {
     return () => {
       current = false;
     };
-  }, [userId, hasStarter]);
+  }, [userId, hasStarter, resumeCheck]);
 
   if (lab) return <RigLab />;
 
@@ -224,6 +226,8 @@ export function App() {
       return <Login key={screen.mode} backend={backend!} initialMode={screen.mode} onBack={() => setScreen({ name: 'title' })} />;
     case 'select':
       if (account.status === 'loading') return <Waiting title="Select" message="Loading your account." />;
+      // Signed in, but the profile didn't load: not a guest, and not able to play ranked.
+      if (account.status === 'error') return <Waiting title="Select" message="" error={account.message} onBack={() => setScreen({ name: 'title' })} />;
       return (
         <Select
           available={signedIn ? signedIn.profile.unlocked : accountsOn ? STARTER_IDS : undefined}
@@ -255,6 +259,11 @@ export function App() {
           resumeFrom={match.resumeFrom}
           modeLabel={match.authority.ranked ? 'Ranked' : accountsOn ? 'Unranked' : undefined}
           onFinish={(result) => finish(match, result)}
+          onLeave={() => {
+            void reload();
+            setResumeCheck((n) => n + 1);
+            setScreen({ name: 'title' });
+          }}
         />
       );
     }

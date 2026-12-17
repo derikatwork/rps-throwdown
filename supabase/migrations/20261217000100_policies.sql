@@ -18,6 +18,7 @@ revoke all on all functions in schema private from public, anon, authenticated;
 alter table private.roster enable row level security;
 alter table private.blocked_words enable row level security;
 alter table private.live_matches enable row level security;
+alter table private.stats enable row level security;
 
 /* ----------------------------------------------------------- public tables */
 
@@ -65,3 +66,14 @@ grant execute on function public.play_context(uuid) to service_role;
 grant execute on function public.play_start(uuid, text, text, text, text, text, text) to service_role;
 grant execute on function public.play_live(uuid) to service_role;
 grant execute on function public.play_throw(uuid, uuid, int, text, boolean, text, text) to service_role;
+
+/* ------------------------------------------------------- objects added later */
+
+-- Supabase grants every new table, sequence and function in public to anon and
+-- authenticated, and Postgres lets everyone execute a new function. So a later migration
+-- that forgot its revokes would open its objects to the browser. Start them closed: each
+-- migration grants what it means to.
+alter default privileges for role postgres in schema public revoke all on tables from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated;
+alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated;
+alter default privileges for role postgres revoke execute on functions from public;

@@ -13,6 +13,13 @@ import { autoMove } from './engine.ts';
 
 export type ThrowAnswer = Readonly<{ opponent: Move }>;
 
+/**
+ * The authority won't answer this throw, and asking again won't change that: the match
+ * is already over, or the answer broke the promise sealed before the pick. Any other
+ * failure (a dropped connection) is worth trying again.
+ */
+export class RoundRefused extends Error {}
+
 export interface RoundAuthority {
   /** True when the result is recorded on the player's account. */
   readonly ranked: boolean;

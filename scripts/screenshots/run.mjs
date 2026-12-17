@@ -4,10 +4,24 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
-import { createServer } from 'vite';
+import { createServer, loadEnv } from 'vite';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = (name) => join(root, 'docs', 'screenshots', name);
+
+/** Whether the local Supabase stack in .env.e2e is up. */
+async function stackUp() {
+  const env = loadEnv('e2e', root, 'VITE_');
+  try {
+    const res = await fetch(`${env.VITE_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: env.VITE_SUPABASE_ANON_KEY }, signal: AbortSignal.timeout(3000) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+// `npm run screenshots -- accounts` retakes only the account screens.
+const only = process.argv[2] === 'accounts' ? 'accounts' : null;
 
 const server = await createServer({ root, logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });
 await server.listen();
@@ -35,7 +49,7 @@ try {
   const desktop = { viewport: { width: 1280, height: 800 } };
 
   // Title and select.
-  {
+  if (!only) {
     const { page, context, errors } = await open(desktop);
     await page.screenshot({ path: out('title.png') });
     await page.getByRole('button', { name: 'Play' }).click();
@@ -49,7 +63,7 @@ try {
   // The arena as a round the player wins lands: both throws still called out, the ring of
   // Rei's Rising Sun spreading over the loser, the hit flash over. A lost or drawn round
   // plays on; a lost match restarts.
-  {
+  if (!only) {
     const { page, context, errors } = await open(desktop);
     const beats = { fist: 'fingers', palm: 'fist', fingers: 'palm' };
     const pose = (side) => page.locator(`.arena-fighter--${side} [data-fighter]`).getAttribute('data-pose');
@@ -82,7 +96,7 @@ try {
   // A perfect win: a seeded match against Ana that the player wins 3–0 as Rei (the same
   // seed and throws as the "perfect" fixture in e2e/outcomes.ts), held at the moment
   // Thousand Fists lands.
-  {
+  if (!only) {
     const { page, context, errors } = await open(desktop);
     await page.addInitScript(() => {
       const real = crypto.getRandomValues.bind(crypto);
@@ -125,7 +139,7 @@ try {
   }
 
   // The arena on a phone, waiting for the pick.
-  {
+  if (!only) {
     const { page, context, errors } = await open(devices['Pixel 7']);
     await toArena(page);
     await page.waitForTimeout(400);
@@ -135,7 +149,7 @@ try {
   }
 
   // The sprite sheet, the line-up and the stages, held still.
-  {
+  if (!only) {
     const { page, context, errors } = await open({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }, '/scripts/screenshots/sheet.html');
     await page.waitForSelector('html[data-ready] .sheet');
     await page.waitForTimeout(200);
@@ -147,7 +161,44 @@ try {
     if (errors.length) throw new Error(errors.join('\n'));
     await context.close();
   }
-  console.log('docs/screenshots: title, select, arena, perfect, phone, sprites, lineup, stages, specials, finishers');
+  if (!only) console.log('docs/screenshots: title, select, arena, perfect, phone, sprites, lineup, stages, specials, finishers');
+
+  // The account screens, from a build with accounts on (mode e2e, .env.e2e). They need the
+  // local Supabase stack (npx supabase start); without it they are skipped.
+  if (await stackUp()) {
+    const accounts = await createServer({ root, mode: 'e2e', logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });
+    await accounts.listen();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      await page.goto(accounts.resolvedUrls.local[0]);
+      await page.evaluate(() => document.fonts.ready);
+      await page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Sign up' }).click();
+      // A fresh account each run. Digits that never fold into letters keep the handle
+      // clear of the word list.
+      const digits = Array.from({ length: 4 }, () => '2689'[Math.floor(Math.random() * 4)]).join('');
+      await page.getByLabel('Email').fill(`player${digits}@example.com`);
+      await page.getByLabel('Password').fill('correct-horse-1');
+      await page.getByLabel('Handle').fill(`Player_${digits}`);
+      await page.screenshot({ path: out('signup.png') });
+      await page.locator('form').getByRole('button', { name: 'Create account' }).click();
+      await page.getByRole('heading', { name: 'Pick your starter' }).waitFor();
+      await page.getByRole('button', { name: /Nok Chaiyo/ }).click();
+      await page.screenshot({ path: out('starter.png'), fullPage: true });
+      await page.getByRole('button', { name: 'Start with Nok' }).click();
+      await page.getByRole('heading', { name: 'Select' }).waitFor();
+      await page.screenshot({ path: out('select-ranked.png'), fullPage: true });
+      if (errors.length) throw new Error(errors.join('\n'));
+      await context.close();
+      console.log('docs/screenshots: signup, starter, select-ranked');
+    } finally {
+      await accounts.close();
+    }
+  } else {
+    console.log('Skipped the account screens: the local Supabase stack is not running (npx supabase start).');
+  }
 } finally {
   await browser.close();
   await server.close();

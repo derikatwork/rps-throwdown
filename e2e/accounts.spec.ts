@@ -313,6 +313,57 @@ test.describe('accounts', () => {
     expect((await fromConsole(page, '/rest/v1/matches?select=forfeit')).body).toEqual([{ forfeit: false }]);
   });
 
+  test("a match another tab replaced says it can't go on, and offers the new one", async ({ page, baseURL }, info) => {
+    await watch(page, baseURL!, [STACK.url]);
+    await signUp(page, info, newAccount());
+    await pickStarter(page, info, 'Rei Tamura');
+    await press(page.getByRole('button', { name: /Rei Tamura/ }), info);
+    await expect(page.locator('main.arena')).toHaveAttribute('data-phase', 'picking');
+
+    // Another tab starts a match, which forfeits this one. Starts are held 1.5 s apart.
+    let other = await fromConsole(page, '/functions/v1/play', { method: 'POST', body: { action: 'start', fighter: 'rei' } });
+    for (let i = 0; other.status === 429 && i < 10; i++) {
+      await page.waitForTimeout(300);
+      other = await fromConsole(page, '/functions/v1/play', { method: 'POST', body: { action: 'start', fighter: 'rei' } });
+    }
+    expect(other.status).toBe(200);
+
+    await press(page.getByRole('navigation', { name: 'Your throw' }).getByRole('button').first(), info);
+    const alert = page.locator('.arena-failure');
+    await expect(alert).toContainText("This match can't go on. That match is already over.");
+    await expect(alert.getByRole('button', { name: 'Try again' })).toHaveCount(0);
+    await press(alert.getByRole('button', { name: 'Leave match' }), info);
+    await expect(page.getByRole('button', { name: 'Resume match' })).toBeVisible();
+    expect((await fromConsole(page, '/rest/v1/matches?select=forfeit')).body).toEqual([{ forfeit: true }]);
+  });
+
+  test("a signed-in player whose profile won't load is told so, never shown the guest screens", async ({ page }, info) => {
+    await signUp(page, info, newAccount());
+    await pickStarter(page, info, 'Rei Tamura');
+
+    // From here the profile can't be read: the session is fine, the database isn't.
+    await page.route(/\/rest\/v1\/profiles/, (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"unavailable"}' }));
+    await page.reload();
+    const bar = page.getByRole('navigation', { name: 'Account' });
+    // The API client retries a 503 three times, 1, 2 and 4 seconds apart, before it gives up.
+    await expect(bar).toContainText('Loading your account');
+    await expect(bar.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+    await expect(bar.getByRole('button', { name: 'Try again' })).toBeVisible();
+    await expect(bar).not.toContainText('Playing as a guest');
+
+    await press(page.getByRole('button', { name: 'Play', exact: true }), info);
+    await expect(page.getByRole('heading', { name: 'Select' })).toBeVisible();
+    await expect(page.locator('main.waiting').getByRole('alert')).toBeVisible();
+    await expect(page.locator('.fighter-card')).toHaveCount(0);
+    await expect(page.getByText('Guest: matches are unranked and not saved.')).toHaveCount(0);
+
+    // Once the database answers again, Try again brings the account back.
+    await page.unroute(/\/rest\/v1\/profiles/);
+    await press(page.getByRole('button', { name: 'Back' }), info);
+    await press(bar.getByRole('button', { name: 'Try again' }), info);
+    await expect(bar).toContainText('Signed in as');
+  });
+
   test('a magic link signs an existing account back in', async ({ page, baseURL }, info) => {
     const problems = await watch(page, baseURL!, [STACK.url]);
     const account = newAccount();

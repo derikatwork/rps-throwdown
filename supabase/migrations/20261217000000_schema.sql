@@ -4,7 +4,7 @@
 --   public   What the API exposes: profiles, unlocks, matches, the stats and leaderboard
 --            views, and the functions the browser or the play function may call.
 --   private  Never exposed by the API: the roster's unlock rules, the handle word list,
---            live matches (which hold the bot's next move) and the stats materialized view.
+--            live matches (which hold the bot's next move) and every player's stats.
 --
 -- Nothing here trusts the browser. Matches are played by the `play` Edge Function
 -- (docs/design/server-rounds.md), which calls play_start and play_throw with the
@@ -229,36 +229,47 @@ create table private.live_matches (
 
 /* -------------------------------------------------------------------- stats */
 
--- Every player's record, computed from their matches. A win streak is the run of wins
--- since the last loss: each loss starts a new run, so `run` numbers them.
-create view private.stats_live as
-with m as (
-  select user_id, result, perfect, finisher_landed, opponent_fighter_id,
-         sum((result = 'loss')::int) over (partition by user_id order by seq) as run
-  from public.matches
-),
-runs as (
-  select user_id, run, count(*) filter (where result = 'win') as wins_in_run
-  from m
-  group by user_id, run
-)
-select
-  m.user_id,
-  (count(*) filter (where m.result = 'win'))::int as wins,
-  (count(*) filter (where m.result = 'loss'))::int as losses,
-  (count(*) filter (where m.perfect))::int as perfects,
-  (count(*) filter (where m.finisher_landed))::int as finishers,
-  coalesce((select max(r.wins_in_run) from runs r where r.user_id = m.user_id), 0)::int as best_streak,
-  coalesce((select r.wins_in_run from runs r where r.user_id = m.user_id order by r.run desc limit 1), 0)::int as current_streak,
-  (count(distinct m.opponent_fighter_id) filter (where m.result = 'win'))::int as fighters_beaten
-from m
-group by m.user_id;
+-- Every player's record. The spec has a materialized view refreshed after each match,
+-- but a refresh recomputes every player's record and takes a lock that makes every
+-- other match wait for it: at 200,000 matches, recording one took 0.9 s. So this is a
+-- table with the same columns, and record_match rewrites only the one player's row.
+create table private.stats (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  wins int not null default 0,
+  losses int not null default 0,
+  perfects int not null default 0,
+  finishers int not null default 0,
+  best_streak int not null default 0,
+  current_streak int not null default 0,
+  fighters_beaten int not null default 0
+);
 
--- The spec's materialized view, refreshed by record_match after every match. Players
--- read their own row through public.stats; record_match reads stats_live directly, so
--- unlocks never wait on a refresh.
-create materialized view private.stats as select * from private.stats_live;
-create unique index stats_user on private.stats (user_id);
+-- One player's record, worked out from their matches. A win streak is the run of wins
+-- since the last loss: each loss starts a new run, so `run` numbers them.
+create function private.player_stats(p_user uuid) returns private.stats
+language sql stable set search_path = '' as $$
+  with m as (
+    select result, perfect, finisher_landed, opponent_fighter_id,
+           sum((result = 'loss')::int) over (order by seq) as run
+    from public.matches
+    where user_id = p_user
+  ),
+  runs as (
+    select run, count(*) filter (where result = 'win') as wins_in_run
+    from m
+    group by run
+  )
+  select
+    p_user,
+    (count(*) filter (where m.result = 'win'))::int,
+    (count(*) filter (where m.result = 'loss'))::int,
+    (count(*) filter (where m.perfect))::int,
+    (count(*) filter (where m.finisher_landed))::int,
+    coalesce((select max(r.wins_in_run) from runs r), 0)::int,
+    coalesce((select r.wins_in_run from runs r order by r.run desc limit 1), 0)::int,
+    (count(distinct m.opponent_fighter_id) filter (where m.result = 'win'))::int
+  from m
+$$;
 
 -- The signed-in player's own record. A player with no matches has no row yet.
 create view public.stats with (security_barrier = true) as
@@ -281,14 +292,14 @@ create view public.leaderboard with (security_barrier = true) as
 create function private.evaluate_unlocks(p_user uuid) returns text[]
 language plpgsql set search_path = '' as $$
 declare
-  s private.stats_live;
+  s private.stats;
   roster_size int;
   unlocked text[];
 begin
   if not exists (select 1 from public.profiles where id = p_user and starter_id is not null) then
     return '{}';
   end if;
-  select * into s from private.stats_live where user_id = p_user;
+  select * into s from private.stats where user_id = p_user;
   if not found then
     return '{}';
   end if;
@@ -394,7 +405,16 @@ begin
   if v_id is null then
     return '{}';
   end if;
-  refresh materialized view concurrently private.stats;
+  -- This player's record, and only theirs.
+  insert into private.stats select * from private.player_stats(p_user)
+  on conflict (user_id) do update set
+    wins = excluded.wins,
+    losses = excluded.losses,
+    perfects = excluded.perfects,
+    finishers = excluded.finishers,
+    best_streak = excluded.best_streak,
+    current_streak = excluded.current_streak,
+    fighters_beaten = excluded.fighters_beaten;
   return private.evaluate_unlocks(p_user);
 end
 $$;
@@ -516,8 +536,13 @@ begin
     raise exception 'bad_opponent';
   end if;
 
+  -- Each start can forfeit the last one, and every forfeit is a recorded match, so
+  -- starts are held to the same pace as throws.
   select * into old from private.live_matches where user_id = p_user for update;
   if found then
+    if old.created_at > clock_timestamp() - interval '1500 milliseconds' then
+      raise exception 'too_fast';
+    end if;
     forfeited := private.forfeit(old);
   end if;
 

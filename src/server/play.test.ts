@@ -311,6 +311,10 @@ describe('the HTTP handler', () => {
   it('refuses an oversized or malformed body', async () => {
     const handler = createPlayHandler({ url: URL_, serviceKey: 'sb_secret_x', fetch: fakeSupabase(() => new Response('null')).fetchFn });
     expect((await handler(post({ action: 'resume', pad: 'x'.repeat(3000) }))).status).toBe(413);
+    // A body that says it is too big is refused without being read.
+    const claimed = post({ action: 'resume' });
+    claimed.headers.set('content-length', '10000000');
+    expect((await handler(claimed)).status).toBe(413);
     expect((await handler(post('not json'))).status).toBe(400);
     expect((await handler(post({ action: 'throw', match: MATCH, n: 1, pick: 'rock' }))).status).toBe(400);
   });

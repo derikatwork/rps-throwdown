@@ -6,6 +6,7 @@ import { commitment } from '../game/commit';
 import { resolve } from '../game/resolve';
 import type { Exchange, Move } from '../game/types';
 import type { ThrowAnswerWire } from '../server/play';
+import { RoundRefused } from '../game/authority';
 import { PlayCallError, ServerAuthority, resumeRanked, startRanked } from './play';
 import type { Backend } from './supabase';
 
@@ -111,7 +112,9 @@ describe('ServerAuthority', () => {
       return Response.json({ ...honest, opponent: 'strike', outcome: 'loss' });
     });
     const authority = new ServerAuthority(backend(), MATCH, { n: 1, commitment: await server.seal(1) });
-    await expect(authority.play(1, 'grapple', false)).rejects.toThrow(/seal/);
+    const err = await authority.play(1, 'grapple', false).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RoundRefused);
+    expect((err as Error).message).toMatch(/seal/);
   });
 
   it("refuses an answer whose outcome or health doesn't add up", async () => {
@@ -175,7 +178,11 @@ describe('ServerAuthority', () => {
     let down = true;
     const fetchMock = serve(async (b) => (down ? Response.json({ error: 'server_error' }, { status: 500 }) : Response.json(await server.answer(b.n, b.pick))));
     const authority = new ServerAuthority(backend(), MATCH, { n: 1, commitment: await server.seal(1) });
-    await expect(settle(authority.play(1, 'grapple', false))).rejects.toMatchObject({ status: 500 });
+    const err = await settle(authority.play(1, 'grapple', false)).catch((e: unknown) => e);
+    // Not a refusal: the arena offers Try again.
+    expect(err).toBeInstanceOf(PlayCallError);
+    expect(err).not.toBeInstanceOf(RoundRefused);
+    expect(err).toMatchObject({ status: 500 });
     expect(fetchMock).toHaveBeenCalledTimes(4);
     down = false;
     expect(await settle(authority.play(1, 'grapple', false))).toEqual({ opponent: 'guard' });
@@ -196,15 +203,16 @@ describe('ServerAuthority', () => {
     const refusing = serve(() => Response.json({ error: 'pick_mismatch', message: 'That throw was already made with a different pick.' }, { status: 409 }));
     const again = new ServerAuthority(backend(), MATCH, { n: 1, commitment: await server.seal(1) });
     const err = await settle(again.play(1, 'strike', false)).catch((e: unknown) => e);
-    expect(err).toBeInstanceOf(PlayCallError);
-    expect(err).toMatchObject({ status: 409, code: 'pick_mismatch' });
+    // A refusal is final: the arena offers to leave the match, not to try again.
+    expect(err).toBeInstanceOf(RoundRefused);
+    expect((err as Error).message).toBe('That throw was already made with a different pick.');
     expect(refusing).toHaveBeenCalledTimes(1);
   });
 
   it('sends nothing without a session', async () => {
     const fetchMock = serve(() => Response.json({}));
     const authority = new ServerAuthority(backend(null), MATCH, { n: 1, commitment: 'x' });
-    await expect(authority.play(1, 'strike', false)).rejects.toMatchObject({ status: 401, code: 'not_signed_in' });
+    await expect(authority.play(1, 'strike', false)).rejects.toThrow(RoundRefused);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

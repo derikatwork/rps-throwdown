@@ -267,6 +267,20 @@
   .starter-card:not([disabled]):hover { border-color: var(--signal); }
 }
 .starter-actions { display: grid; justify-items: center; gap: 10px; }
+/* One card per row on a phone puts the confirm button screens away from the first card,
+   so it rides along the bottom edge instead. */
+@media (max-width: 759px) {
+  .starter-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    width: calc(100% + 28px);
+    margin-inline: -14px;
+    padding: 12px 14px max(12px, env(safe-area-inset-bottom));
+    background: var(--ink);
+    border-top: var(--px) solid var(--ink-3);
+  }
+}
 .starter-confirm { min-height: 1.8em; font-size: 10px; line-height: 1.8; color: var(--signal); }
 
 /* A locked fighter on select: a silhouette on their stage, name hidden, not a button. */

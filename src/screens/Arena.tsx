@@ -7,7 +7,7 @@
 // The opponent's moves come from a RoundAuthority (src/game/authority.ts): the bot in the
 // browser for guests, or the play function on the server for a ranked match.
 import { useEffect, useId, useReducer, useRef, useState, type CSSProperties } from 'react';
-import type { RoundAuthority } from '../game/authority';
+import { RoundRefused, type RoundAuthority } from '../game/authority';
 import { MAX_HEALTH, PICK_SECONDS, matchResult, roundsLost, roundsWon, type MatchResult, type MatchState } from '../game/engine';
 import type { Fighter } from '../game/fighter';
 import { canPick, shownMoves, startRounds, step, type RoundState } from '../game/round';
@@ -49,18 +49,21 @@ export type ArenaProps = Readonly<{
   /** Shown under the round: "Ranked" or "Unranked: not saved". Nothing when absent. */
   modeLabel?: string;
   onFinish: (result: MatchResult) => void;
+  /** Leave a match that can't go on (the server refused a throw). */
+  onLeave?: () => void;
 }>;
 
 type Side = 'player' | 'opponent';
 
-export function Arena({ player, opponent, opponentHandle, authority, resumeFrom, modeLabel, onFinish }: ArenaProps) {
+export function Arena({ player, opponent, opponentHandle, authority, resumeFrom, modeLabel, onFinish, onLeave }: ArenaProps) {
   const [state, dispatch] = useReducer(step, resumeFrom, (m?: MatchState) => startRounds(m));
   // The opponent's move for throw n, once the authority has answered. Kept out of rendered
   // state until the throw (review R4). `answered` re-runs the effects that wait on it.
   const answer = useRef<{ n: number; pick: Move; move: Move } | null>(null);
   const [answered, setAnswered] = useState(0);
-  // A throw the authority couldn't answer (the connection dropped), and retries of it.
-  const [failure, setFailure] = useState<{ n: number; message: string } | null>(null);
+  // A throw the authority couldn't answer, and retries of it. `refused` means retrying
+  // won't help: the match can't go on.
+  const [failure, setFailure] = useState<{ n: number; message: string; refused: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Beats within a phase: the three pumps, or the impact's three beats. A beat belongs to
   // one phase of one exchange, so a phase always starts on beat 0, even on its first frame.
@@ -162,7 +165,7 @@ export function Arena({ player, opponent, opponentHandle, authority, resumeFrom,
         setAnswered(n);
       },
       (e: unknown) => {
-        if (live) setFailure({ n, message: e instanceof Error ? e.message : String(e) });
+        if (live) setFailure({ n, message: e instanceof Error ? e.message : String(e), refused: e instanceof RoundRefused });
       },
     );
     return () => {
@@ -313,13 +316,24 @@ export function Arena({ player, opponent, opponentHandle, authority, resumeFrom,
             />
           ) : null}
 
-          {/* The server stopped answering. The same throw can be sent again safely. */}
-          {failure ? (
+          {/* The server stopped answering: the same throw can be sent again safely. Or it
+              refused the throw, and the match can't go on. */}
+          {failure && !failure.refused ? (
             <div className="arena-failure" role="alert">
               <p>Connection lost. Your throw is safe: sending it again gets the same answer.</p>
               <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
                 Try again
               </button>
+            </div>
+          ) : null}
+          {failure?.refused ? (
+            <div className="arena-failure" role="alert">
+              <p>This match can't go on. {failure.message}</p>
+              {onLeave ? (
+                <button type="button" className="btn" onClick={onLeave}>
+                  Leave match
+                </button>
+              ) : null}
             </div>
           ) : null}
 

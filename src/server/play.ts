@@ -87,12 +87,12 @@ const DB_REFUSALS: Readonly<Record<string, [number, string]>> = Object.freeze({
   match_over: [409, 'That match is already over.'],
   out_of_order: [409, 'That throw is out of order.'],
   pick_mismatch: [409, 'That throw was already made with a different pick.'],
-  too_fast: [429, 'Throws are coming in faster than the game can play them.'],
+  too_fast: [429, 'That came in faster than the game can play. Wait a moment and try again.'],
   too_many_throws: [409, 'This match has gone on too long.'],
   bad_pick: [400, 'Pick rock, paper or scissors.'],
 });
 
-/** How long the browser should wait after a too_fast refusal. Matches play_throw's limit. */
+/** How long the browser should wait after a too_fast refusal. Matches the database's limit on throws and starts. */
 export const MIN_THROW_GAP_MS = 1500;
 
 /* ------------------------------------------------------------- the database */
@@ -370,6 +370,8 @@ export function createPlayHandler(config: PlayConfig): (req: Request) => Promise
       const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get('authorization') ?? '')?.[1];
       const user = token ? await userFromToken(config.url, config.serviceKey, token, fetchFn) : null;
       if (!user) throw new PlayError(401, 'not_signed_in', 'Sign in to play a ranked match.');
+      // Refuse an oversized body before reading it, when it says how big it is.
+      if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) throw new PlayError(413, 'too_large', 'That request is too large.');
       const text = await req.text();
       if (text.length > MAX_BODY) throw new PlayError(413, 'too_large', 'That request is too large.');
       const answer = await handleRequest(db, user, parseRequest(parseJson(text)));

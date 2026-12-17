@@ -2,7 +2,7 @@
 // their own rows and no one else's, writes nothing directly, and can't reach the
 // functions that record matches or change unlocks.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { asService, message, player, rest, rpc, signUp, uniqueHandle, type Player } from './support';
+import { asService, message, player, rest, rpc, signUp, sql, uniqueHandle, type Player } from './support';
 
 let a: Player;
 let b: Player;
@@ -61,9 +61,11 @@ describe('reading', () => {
     expect(row).toEqual({ handle: a.handle, wins: 1, perfects: 0 });
   });
 
-  it('keeps the private schema out of reach: live matches, the roster and the word list', async () => {
-    for (const table of ['live_matches', 'roster', 'blocked_words', 'stats_live']) {
+  it('keeps the private schema out of reach: live matches, stats, the roster and the word list', async () => {
+    for (const table of ['live_matches', 'roster', 'blocked_words']) {
       expect((await rest(`${table}?select=*`, a.token)).status, table).toBe(404);
+    }
+    for (const table of ['live_matches', 'stats', 'roster', 'blocked_words']) {
       const asked = await rest(`${table}?select=*`, a.token, { headers: { 'accept-profile': 'private' } });
       expect(asked.status, table).toBe(406);
     }
@@ -193,5 +195,20 @@ describe('record_match', () => {
     expect(unlocks.body).toEqual([{ fighter_id: 'jiwoo' }, { fighter_id: 'nok' }, { fighter_id: 'rei' }]);
     const stats = await rest('stats?select=wins,losses,perfects,best_streak,current_streak', p.token);
     expect(stats.body).toEqual([{ wins: 4, losses: 3, perfects: 0, best_streak: 1, current_streak: 1 }]);
+  });
+});
+
+describe('objects added by later migrations', () => {
+  it('start closed to the browser, so a forgotten revoke opens nothing', () => {
+    sql('create function public.zz_later() returns int language sql as $$ select 1 $$; create table public.zz_later_t (id int)');
+    try {
+      const can = sql(
+        "select has_function_privilege('anon', 'public.zz_later()', 'execute') or has_function_privilege('authenticated', 'public.zz_later()', 'execute')" +
+          " or has_table_privilege('anon', 'public.zz_later_t', 'select') or has_table_privilege('authenticated', 'public.zz_later_t', 'insert')",
+      );
+      expect(can).toBe('f');
+    } finally {
+      sql('drop function public.zz_later(); drop table public.zz_later_t');
+    }
   });
 });
