@@ -1,10 +1,10 @@
 // Fighter select: all eight fighters on their home stages. A signed-in player can pick
 // the fighters they have unlocked; a guest can pick the three starters. Everyone else is
-// a black silhouette on their stage, name hidden. Milestone 8 prints each locked
-// fighter's unlock condition and the player's progress under it.
+// a black silhouette on their stage, name hidden, with what unlocks them printed
+// underneath and, for a signed-in player, how far along they are ("2 of 5 wins").
 import { ROSTER } from '../fighters';
-import { PixelFighter } from '../pixel/PixelArt';
-import { StageBox } from './StageBox';
+import type { RosterEntry } from '../fighters/rig';
+import { LockedCard, OpenCard, type Lock } from './RosterCard';
 import { useFocusHeading } from './useFocusHeading';
 
 type Props = Readonly<{
@@ -12,13 +12,13 @@ type Props = Readonly<{
   onBack: () => void;
   /** The fighters this player may pick. Every fighter when absent (a build without accounts). */
   available?: readonly string[];
-  /** Under each locked fighter, such as "Sign up to earn". */
-  lockedHint?: string;
+  /** What a locked fighter's card prints. */
+  lockFor?: (entry: RosterEntry) => Lock;
   /** A line under the title: who is playing and whether it counts. */
   note?: string;
 }>;
 
-export function Select({ onPick, onBack, available, lockedHint, note }: Props) {
+export function Select({ onPick, onBack, available, lockFor, note }: Props) {
   const heading = useFocusHeading<HTMLHeadingElement>();
   return (
     <main className="screen select">
@@ -32,33 +32,13 @@ export function Select({ onPick, onBack, available, lockedHint, note }: Props) {
       <ul className="select-grid">
         {ROSTER.map((entry) => {
           const open = !available || available.includes(entry.fighter.id);
-          if (!open) {
-            return (
-              <li key={entry.fighter.id}>
-                <div className="fighter-card fighter-card--locked" data-fighter={entry.fighter.id}>
-                  <StageBox entry={entry} className="fighter-card-stage">
-                    <PixelFighter entry={entry} silhouette label="Locked" />
-                  </StageBox>
-                  <span className="fighter-card-text">
-                    <b>Locked</b>
-                    {lockedHint ? <span>{lockedHint}</span> : null}
-                  </span>
-                </div>
-              </li>
-            );
-          }
           return (
             <li key={entry.fighter.id}>
-              <button type="button" className="fighter-card" data-fighter={entry.fighter.id} onClick={() => onPick(entry.fighter.id)}>
-                <StageBox entry={entry} className="fighter-card-stage">
-                  <PixelFighter entry={entry} />
-                </StageBox>
-                <span className="fighter-card-text">
-                  <b>{entry.fighter.name}</b>
-                  <span>{entry.fighter.art}</span>
-                  <span className="fighter-card-special">Special: {entry.fighter.special.label}</span>
-                </span>
-              </button>
+              {open ? (
+                <OpenCard entry={entry} onPick={() => onPick(entry.fighter.id)} />
+              ) : (
+                <LockedCard entry={entry} lock={lockFor ? lockFor(entry) : { condition: '', progress: null }} />
+              )}
             </li>
           );
         })}

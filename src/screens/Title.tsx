@@ -6,7 +6,7 @@ import { useFocusHeading } from './useFocusHeading';
 export type TitleAccount =
   | { readonly kind: 'loading' }
   | { readonly kind: 'guest'; readonly onSignIn: () => void; readonly onSignUp: () => void }
-  | { readonly kind: 'signedIn'; readonly handle: string; readonly onSignOut: () => void }
+  | { readonly kind: 'signedIn'; readonly handle: string; readonly onAccount: () => void; readonly onSignOut: () => void }
   | { readonly kind: 'error'; readonly message: string; readonly onRetry: () => void; readonly onSignOut: () => void };
 
 /** A ranked match left mid-way, to pick up again. */
@@ -81,6 +81,9 @@ function AccountBar({ account }: { account: TitleAccount }) {
           <p className="title-bar-who">
             Signed in as <b>{account.handle}</b>
           </p>
+          <button type="button" className="btn btn--ghost btn--small" onClick={account.onAccount}>
+            Account
+          </button>
           <button type="button" className="btn btn--ghost btn--small" onClick={account.onSignOut}>
             Sign out
           </button>

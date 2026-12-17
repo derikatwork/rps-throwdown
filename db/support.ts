@@ -70,7 +70,7 @@ export async function play(token: string | null, body: unknown): Promise<Reply> 
   return reply(res);
 }
 
-export type Player = Readonly<{ id: string; token: string; email: string; handle: string }>;
+export type Player = Readonly<{ id: string; token: string; refreshToken: string; email: string; password: string; handle: string }>;
 
 /** Digits that never fold into letters, so a test handle can't hit the word list. */
 const SAFE = '2689';
@@ -85,15 +85,16 @@ export function uniqueHandle(prefix = 'Qx'): string {
 /** Sign up through Supabase Auth, as the game's sign-up form does. */
 export async function signUp(handle = uniqueHandle()): Promise<Player> {
   const email = `db-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}@example.com`;
+  const password = 'correct-horse-1';
   const res = await fetch(`${URL}/auth/v1/signup`, {
     method: 'POST',
     headers: headers(null),
-    body: JSON.stringify({ email, password: 'correct-horse-1', data: { handle } }),
+    body: JSON.stringify({ email, password, data: { handle } }),
   });
   const r = await reply(res);
-  const body = r.body as { access_token?: string; user?: { id: string } };
-  if (r.status !== 200 || !body.access_token || !body.user) throw new Error(`sign-up failed: ${r.status} ${r.text.slice(0, 200)}`);
-  return Object.freeze({ id: body.user.id, token: body.access_token, email, handle });
+  const body = r.body as { access_token?: string; refresh_token?: string; user?: { id: string } };
+  if (r.status !== 200 || !body.access_token || !body.refresh_token || !body.user) throw new Error(`sign-up failed: ${r.status} ${r.text.slice(0, 200)}`);
+  return Object.freeze({ id: body.user.id, token: body.access_token, refreshToken: body.refresh_token, email, password, handle });
 }
 
 /** Sign up and pick a starter. */
@@ -108,3 +109,11 @@ export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** The database error message PostgREST passes on, such as 'starter_already_chosen'. */
 export const message = (r: Reply) => (r.body as { message?: string } | null)?.message;
+
+/** Supabase Auth's token endpoint: a password sign-in or a refresh, as the browser would. */
+export async function authToken(grant: 'password', body: { email: string; password: string }): Promise<Reply>;
+export async function authToken(grant: 'refresh_token', body: { refresh_token: string }): Promise<Reply>;
+export async function authToken(grant: string, body: object): Promise<Reply> {
+  const res = await fetch(`${URL}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: headers(null), body: JSON.stringify(body) });
+  return reply(res);
+}

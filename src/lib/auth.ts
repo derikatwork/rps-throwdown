@@ -53,6 +53,29 @@ export async function sendMagicLink(backend: Backend, email: string): Promise<vo
   if (error) throw new AccountError(authMessage(error.message));
 }
 
+/**
+ * A new password. The project requires the current one (supabase/config.jsonc,
+ * require_current_password) unless this session came from an email link, which proves
+ * the player holds the inbox; then Supabase ignores it, so it may be left blank.
+ */
+export async function changePassword(backend: Backend, current: string, next: string): Promise<void> {
+  if (next.length < MIN_PASSWORD) throw new AccountError(`Passwords need at least ${MIN_PASSWORD} characters.`);
+  const { error } = await backend.auth.updateUser(current ? { password: next, current_password: current } : { password: next });
+  if (!error) return;
+  switch (error.code) {
+    case 'current_password_required':
+      throw new AccountError('Enter your current password.');
+    case 'current_password_invalid':
+      throw new AccountError("That isn't your current password.");
+    case 'same_password':
+      throw new AccountError("That's your password already. Choose a new one.");
+    case 'weak_password':
+      throw new AccountError(`Passwords need at least ${MIN_PASSWORD} characters.`);
+    default:
+      throw new AccountError(authMessage(error.message));
+  }
+}
+
 export async function signOut(backend: Backend): Promise<void> {
   const { error } = await backend.auth.signOut();
   if (error) throw new AccountError(error.message);

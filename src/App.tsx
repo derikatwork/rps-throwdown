@@ -3,8 +3,10 @@
 // With accounts (a build with a Supabase project): Title offers sign-in and sign-up
 // (Login), a new account picks its starter (Starter), and a signed-in player's matches
 // run on the server (ServerAuthority) and are saved. Guests play the three starters on
-// the local engine, unranked. The account page arrives in milestone 8.
-import { useEffect, useState } from 'react';
+// the local engine, unranked. A signed-in player's account page is at /account, reached
+// from the title bar; it has its own address so it can be bookmarked and the browser's
+// Back button leaves it. The host must serve index.html for /account.
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { ROSTER, entryById } from './fighters';
 import type { RosterEntry } from './fighters/rig';
 import { LocalAuthority, type RoundAuthority } from './game/authority';
@@ -22,6 +24,7 @@ import type { ResumeAnswer } from './server/play';
 import { Arena } from './screens/Arena';
 import { Login, type LoginMode } from './screens/Login';
 import { Result } from './screens/Result';
+import { guestLock, playerLock } from './screens/RosterCard';
 import { Select } from './screens/Select';
 import { Starter } from './screens/Starter';
 import { Title, type TitleAccount } from './screens/Title';
@@ -64,9 +67,19 @@ type Screen =
   | { name: 'select' }
   | { name: 'starting'; error?: string; unranked?: () => void }
   | { name: 'arena'; match: MatchSetup }
-  | { name: 'result'; match: MatchSetup; result: MatchResult; prompt: boolean };
+  | { name: 'result'; match: MatchSetup; result: MatchResult; prompt: boolean }
+  | { name: 'account' };
 
 const isLab = () => window.location.hash === '#lab';
+
+/** The account page loads when first opened: most visits never go there. */
+const Account = lazy(() => import('./screens/Account').then((m) => ({ default: m.Account })));
+
+const HOME_PATH = import.meta.env.BASE_URL;
+const ACCOUNT_PATH = `${HOME_PATH}account`;
+const atAccount = () => window.location.pathname === ACCOUNT_PATH;
+/** Whether this history entry is one the game pushed for the account page. */
+const pushedAccount = () => (window.history.state as { rps?: string } | null)?.rps === 'account';
 
 /** A guest is invited to sign up once, after their first win. */
 const PROMPTED_KEY = 'rps-throwdown:guest-prompted';
@@ -81,7 +94,7 @@ function takeFirstWinPrompt(): boolean {
 }
 
 export function App() {
-  const [screen, setScreen] = useState<Screen>({ name: 'title' });
+  const [screen, setScreen] = useState<Screen>(() => (atAccount() ? { name: 'account' } : { name: 'title' }));
   const [lab, setLab] = useState(isLab);
   const [matches, setMatches] = useState(0);
   const { account, reload } = useAccount();
@@ -95,6 +108,17 @@ export function App() {
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
+
+  // The account page has its own address: Back and Forward move on and off it.
+  useEffect(() => {
+    const onPop = () => setScreen((s) => (atAccount() ? { name: 'account' } : s.name === 'account' ? { name: 'title' } : s));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  // Any other screen lives at the home address.
+  useEffect(() => {
+    if (screen.name !== 'account' && atAccount()) window.history.replaceState(null, '', HOME_PATH);
+  }, [screen.name]);
 
   const signedIn = account.status === 'signedIn' ? account : null;
   const userId = signedIn?.profile.id ?? null;
@@ -122,9 +146,26 @@ export function App() {
     };
   }, [userId, hasStarter, resumeCheck]);
 
+  // Only a signed-in player has an account page: anyone else goes to the title, which
+  // offers sign-in.
+  const noAccountPage = screen.name === 'account' && (account.status === 'guest' || account.status === 'off');
+  useEffect(() => {
+    if (noAccountPage) setScreen({ name: 'title' });
+  }, [noAccountPage]);
+
   if (lab) return <RigLab />;
 
   const accountsOn = account.status !== 'off';
+
+  const openAccount = () => {
+    if (!atAccount()) window.history.pushState({ rps: 'account' }, '', ACCOUNT_PATH);
+    setScreen({ name: 'account' });
+  };
+  /** Leave the account page for the title: back through history if the game put it there. */
+  const leaveAccount = () => {
+    if (atAccount() && pushedAccount()) window.history.back();
+    else setScreen({ name: 'title' });
+  };
   const nextId = () => {
     setMatches((n) => n + 1);
     return matches + 1;
@@ -188,6 +229,7 @@ export function App() {
   };
 
   const doSignOut = () => {
+    if (screen.name === 'account') leaveAccount();
     if (backend) void signOut(backend).finally(() => setScreen({ name: 'title' }));
   };
 
@@ -211,17 +253,41 @@ export function App() {
       let bar: TitleAccount | undefined;
       if (account.status === 'loading') bar = { kind: 'loading' };
       else if (account.status === 'guest') bar = { kind: 'guest', onSignIn: () => setScreen({ name: 'login', mode: 'signIn' }), onSignUp: () => setScreen({ name: 'login', mode: 'signUp' }) };
-      else if (account.status === 'signedIn') bar = { kind: 'signedIn', handle: account.profile.handle, onSignOut: doSignOut };
+      else if (account.status === 'signedIn') bar = { kind: 'signedIn', handle: account.profile.handle, onAccount: openAccount, onSignOut: doSignOut };
       else if (account.status === 'error') bar = { kind: 'error', message: account.message, onRetry: () => void reload(), onSignOut: doSignOut };
       return (
         <Title
           account={bar}
           resume={live ? { opponentHandle: live.handle, onResume: resumeMatch } : undefined}
           notice={notice || undefined}
-          onPlay={() => setScreen({ name: 'select' })}
+          onPlay={() => {
+            setNotice('');
+            setScreen({ name: 'select' });
+          }}
         />
       );
     }
+    case 'account':
+      if (account.status === 'signedIn' && backend) {
+        return (
+          <Suspense fallback={<Waiting title="Account" message="Loading your account." />}>
+            <Account
+              backend={backend}
+              profile={account.profile}
+              email={account.session.user.email ?? ''}
+              onBack={leaveAccount}
+              onSignOut={doSignOut}
+              onChanged={reload}
+              onDeleted={() => {
+                leaveAccount();
+                setNotice('Your account has been deleted.');
+              }}
+            />
+          </Suspense>
+        );
+      }
+      if (account.status === 'error') return <Waiting title="Account" message="" error={account.message} onBack={leaveAccount} />;
+      return <Waiting title="Account" message="Loading your account." />;
     case 'login':
       return <Login key={screen.mode} backend={backend!} initialMode={screen.mode} onBack={() => setScreen({ name: 'title' })} />;
     case 'select':
@@ -231,7 +297,7 @@ export function App() {
       return (
         <Select
           available={signedIn ? signedIn.profile.unlocked : accountsOn ? STARTER_IDS : undefined}
-          lockedHint={accountsOn && !signedIn ? 'Sign up to earn' : undefined}
+          lockFor={signedIn ? (entry) => playerLock(entry, signedIn.profile.stats) : accountsOn ? guestLock : undefined}
           note={signedIn ? `Ranked: your matches count for ${signedIn.profile.handle}.` : accountsOn ? 'Guest: matches are unranked and not saved.' : undefined}
           onPick={(id) => pick(id)}
           onBack={() => setScreen({ name: 'title' })}
@@ -272,6 +338,7 @@ export function App() {
       const final = match.authority instanceof ServerAuthority ? match.authority.final() : null;
       return (
         <Result
+          key={match.id}
           result={result}
           player={match.player}
           opponent={match.opponent}

@@ -114,9 +114,33 @@ With reduced motion turned on, each shows as one still picture at the moment it 
 
 ### Progression
 
-A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages. Unlocks are worked out on the server after each match, never in the browser, and a fighter you have earned is in fighter select when you get back to it.
+A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing ranked matches:
 
-Milestone 8 adds the rest: the unlock condition and your progress under each locked fighter ("2 of 5 wins"), a **NEW CHALLENGER** card on the result screen when a match unlocks someone, and the account page.
+| Fighter | How to unlock |
+|---|---|
+| Rei, Nok, Ji-woo | The two starters you didn't choose: win 2 matches (Rei), 3 (Nok) or 4 (Ji-woo) |
+| Ana | Win 5 matches |
+| Mei Lin | Win a match without losing a round |
+| Dmitri | Win 3 matches in a row |
+| Tetsuya | Land 5 finishers |
+| Ravi | Beat every other fighter at least once |
+
+**In fighter select**, a locked fighter stands as a black silhouette on their stage, name hidden, with the condition printed underneath and your progress where it can be counted: "2 of 5 wins", "1 of 3 in a row", "4 of 7 fighters beaten". A guest sees the conditions with "Sign up to earn".
+
+**Unlocks are worked out on the server** after each match, never in the browser. When a match unlocks someone, the result screen holds and plays a **NEW CHALLENGER** card before anything else: the stage slides in, the fighter walks on and strikes a pose, their name and martial art print a letter at a time, and the banner stamps down. Any key or tap shows the finished card, and **Continue** dismisses it. One match can unlock more than one fighter (a perfect third win can unlock Nok, Mei Lin and Dmitri at once), and then each gets a card in turn. The fighter is in fighter select from then on. With reduced motion turned on, the card opens finished.
+
+### Your account
+
+Signed in, the title bar has an **Account** button. The account page, at `/account`, shows:
+
+- **You:** your handle, when you joined, and your starter full-size on their home stage.
+- **Record:** wins, losses, win rate, perfect victories, finishers landed, your current streak and your best.
+- **Roster:** all eight fighters, the unlocked ones in colour and the locked ones as silhouettes with their condition and progress, and a count such as "4 of 8 unlocked".
+- **Fighter records:** matches played, won and perfect with each fighter you have unlocked.
+- **Recent matches:** your last 10, newest first: the date, your fighter, the opponent, the result and a PERFECT tag where it applies.
+- **Account settings:** change your handle (the old one is freed for anyone to take), change your password (with your current one, unless you signed in with an email link), sign out, and delete your account.
+
+**Deleting your account** removes it for good, with every row it owns: the profile, the record, the fighters, every match and any match still being played. You type your handle exactly as it is to confirm, and give your password, so a session left signed in can't be used to delete the account.
 
 ### Accounts and ranked play
 
@@ -149,12 +173,23 @@ These are taken from the game itself with `npm run screenshots`. They are docume
   <tr>
     <td width="33%"><img src="docs/screenshots/signup.png" alt="The sign-up screen: Sign in and Create account tabs, then email, password and handle fields with their rules, and a Create account button."></td>
     <td width="33%"><img src="docs/screenshots/starter.png" alt="Pick your starter: Rei, Nok and Ji-woo on their home stages, with Nok chosen, a Start with Nok button, and a warning that the choice is permanent."></td>
-    <td width="33%"><img src="docs/screenshots/select-ranked.png" alt="Fighter select for a new ranked player who chose Nok: Nok in colour, and the seven others as black silhouettes on their stages, each marked Locked."></td>
+    <td width="33%"><img src="docs/screenshots/select-ranked.png" alt="Fighter select for a ranked player who started with Nok and has won four of six matches: Rei, Nok, Ji-woo and Mei Lin in colour. Ana, Dmitri, Tetsuya and Ravi are black silhouettes marked Locked, each with its condition and a progress bar: Win 5 matches, 4 of 5 wins; Win 3 matches in a row, 1 of 3 in a row; Land 5 finishers, 1 of 5 finishers; Beat every other fighter at least once, 4 of 7 fighters beaten."></td>
   </tr>
   <tr>
     <td align="center">Sign up</td>
     <td align="center">Starter pick</td>
     <td align="center">Fighter select, ranked</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="40%"><img src="docs/screenshots/new-challenger.png" alt="The NEW CHALLENGER card: a red banner reading New Challenger across the top of the Beach at Sundown stage, Ana standing on it with a fist raised, her name Ana Beatriz Vilar and Capoeira printed below, the line Now in fighter select, and a Continue button."></td>
+    <td width="60%"><img src="docs/screenshots/account.png" alt="The account page: the handle and member-since date beside Nok on the Rooftop Stadium; a record of 4 wins, 2 losses, 67% win rate, 1 perfect victory, 1 finisher landed, current streak 1, best streak 2; the roster with 4 of 8 unlocked and progress under the locked four; a table of matches played, won and perfect for each unlocked fighter; the six recent matches newest first, one tagged Perfect; and forms to change the handle and password, sign out, and delete the account."></td>
+  </tr>
+  <tr>
+    <td align="center">A match unlocked a fighter</td>
+    <td align="center">The account page</td>
   </tr>
 </table>
 
@@ -207,7 +242,7 @@ Built milestone by milestone, following the build order in the spec.
 | 5 | Specials | Done |
 | 6 | Finishers | Done |
 | 7 | Supabase and auth | Done |
-| 8 | Progression and the account page | Not started |
+| 8 | Progression and the account page | Done |
 | 9 | Polish and ship | Not started |
 
 ## Running it
@@ -268,7 +303,7 @@ npx supabase start
 npm run test:db
 ```
 
-`npm run test:db` runs against that stack. It checks that one account can't read another's rows, that the browser can't write a match, an unlock or a stat, and that a server-run match plays, seals, refuses and forfeits as it should. To play against the stack, copy `.env.e2e` to `.env.local` (it holds the stack's public URL and publishable key, the same on every machine) and run `npm run dev`.
+`npm run test:db` runs against that stack. It checks that one account can't read another's rows, that the browser can't write a match, an unlock or a stat, and that a server-run match plays, seals, refuses and forfeits as it should. It also checks that each unlock condition fires on the match that meets it and not one match before, and the account page's handle change and account deletion. To play against the stack, copy `.env.e2e` to `.env.local` (it holds the stack's public URL and publishable key, the same on every machine) and run `npm run dev`.
 
 The end-to-end tests build with `.env.e2e` and use the same stack. When it isn't running, the account tests skip; in CI they fail instead, and CI starts the stack before the tests. To stop it:
 
@@ -294,6 +329,11 @@ Then, in the project's authentication settings:
 - Set the site URL to the address the game is served from, and add it to the redirect URLs, so sign-in links come back to the game.
 - Turn email confirmations on. The local stack leaves them off so the tests can sign up straight away, and with them off, sign-up tells anyone whether an email already has an account.
 - Keep the minimum password length at 8 or more, to match the sign-up form.
+- Turn on requiring the current password to change it (`require_current_password` in `supabase/config.jsonc`, which the local stack has on), so a session left open can't be used to change the password and lock the owner out. The account page asks for it.
+
+Serve `index.html` for `/account` as well as `/`, so the account page can be opened, bookmarked and reloaded at its own address. `npm run dev` and `vite preview` already do; on a static host this is the usual single-page-app fallback rule.
+
+Deleting an account runs as the database owner (`postgres`), which removes the user from Supabase Auth's `auth.users` and reads `auth.sessions` and `auth.mfa_amr_claims` to check the sign-in is fresh. The local stack allows that. It hasn't been tried on a hosted project yet, along with the function deploy below.
 
 Last, copy `.env.example` to `.env.local` (or set the same two variables wherever the game is built) with the project's URL and its anon or publishable key. Only those two values go into the build. The `play` function reads the service key from its own environment on Supabase. The game refuses a secret key at start-up, and `npm run build` fails if one reaches the bundle.
 
@@ -306,11 +346,12 @@ http://localhost:5173/#lab opens the **rig lab**, the test bench for the fighter
 - Any two fighters face each other at full size, chosen with **Left fighter** and **Right fighter**. The right one is mirrored.
 - **Hand** switches both lead hands between strike (fist), guard (open palm) and grapple (two fingers).
 - **Arm** sets rest (48°), pump (three swings between 48° and 12°), throw (0°) or win (−46°).
-- **Silhouette** draws both in solid black, as locked fighters will appear.
+- **Silhouette** draws both in solid black, as locked fighters appear.
 - **Vector source** swaps the 16-bit sprites for the vector art they are generated from.
 - **Play a round** runs the arena's timing: three pumps with closed fists, the picks shown on the throw, then the left fighter's special hits the right one and the left raises an arm.
 - **Special** fires either fighter's special at the other, from the left or from the right.
 - **Finisher** plays either fighter's whole finisher sequence on the other, from the left or from the right: the freeze, PERFECT, the push, the finisher, the flash, the drop and the name. Any key or click skips it.
+- **New challenger** plays the NEW CHALLENGER card for any fighter, or for the two chosen above in turn, as one match can unlock two.
 - Below, the same pair at 48, 96 and 160 px tall.
 - **The roster, in colour and in black:** all eight side by side, then as silhouettes, to compare their shapes.
 - **On every stage:** one fighter on all eight stages, standing where the arena puts the player and the opponent. **Whose row** picks the fighter, or **All** shows all 64 pairings.
@@ -333,6 +374,7 @@ src/
     roster.ts    fighter ids, starters, bot styles and unlock rules, without the art (milestone 7)
     authority.ts the RoundAuthority seam; LocalAuthority runs a match in the browser
     commit.ts    the seal on each server-chosen throw: SHA-256 of match, throw, move and nonce
+    progress.ts  each unlock condition in words, and the player's progress toward it (milestone 8)
   fighters/      fighter art on the shared rig (milestone 2; six more in milestone 4)
     rig.tsx      canvas anchors, arm states, colour rules, the shared hand(), <FighterRig> (vector)
     rig.css      arm rotation, pump, mirroring, silhouettes, reduced motion
@@ -362,11 +404,15 @@ src/
     Login.tsx    sign in, create an account, or get a sign-in link (milestone 7)
     Starter.tsx  a new account's one-time starter pick
     Waiting.tsx  waiting for the server, with the unranked offer when it's down
+    RosterCard.tsx  a fighter's card on their stage: in colour, or locked with condition and progress (milestone 8)
+    NewChallenger.tsx  the NEW CHALLENGER card the result screen plays for each fighter a match unlocks
+    Account.tsx  the account page at /account: record, roster, each fighter, recent matches, settings
   lib/           the browser's side of accounts (milestone 7)
     supabase.ts  the auth and API clients, from the public URL and anon key only
     keys.ts      recognises secret keys, for the start-up check and the build's guard
     auth.ts      sign-up, sign-in, sign-in links, sign-out and the account state
-    profile.ts   the player's profile and unlocks, and the starter pick
+    profile.ts   the player's profile, unlocks and record, and the starter pick
+    account.ts   the account page's data, changing the handle, and deleting the account
     play.ts      ServerAuthority: calls the play function, retries, and checks every seal
   server/
     play.ts      the play function's logic: start, throw and resume; tested in Node, served on Deno
@@ -374,9 +420,9 @@ src/
   styles/
     tokens.css   palette, type and sizing tokens
     arcade.css   base styles
-  App.tsx        screen flow: title, select, arena, result
+  App.tsx        screen flow: title, select, arena, result, and the account page at /account
 supabase/
-  migrations/          the schema, row-level security, record_match and the play functions
+  migrations/          the schema, row-level security, record_match and the play functions; the account page's functions
   functions/play/      the Edge Function's entry point on Deno
   config.jsonc         the local stack's settings
 db/                    database tests against the local stack (npm run test:db)
@@ -384,6 +430,8 @@ scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate
 scripts/screenshots/   retakes the README screenshots (npm run screenshots)
 e2e/                   Playwright: full matches on desktop and phone, the whole roster on select, every special and finisher
   accounts.spec.ts     sign-up, ranked matches, resume, retries and tampering, against the local stack
+  progression.spec.ts  the NEW CHALLENGER card, a real unlock in a ranked match, and the account page
+  accounts.ts          signing up, the session and live play, shared by the account specs
   outcomes.ts          seeded matches that end 3–0, 3–1 and 3–2
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
@@ -393,7 +441,7 @@ docs/screenshots/      the README screenshots (documentation only, not part of t
 .github/workflows/     CI: typecheck, unit tests and build; then a local Supabase stack, the database tests and the end-to-end tests
 ```
 
-The build is about 745 kB of JavaScript (202 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
+The build is about 754 kB of JavaScript (205 kB gzipped), plus the account page, a 13 kB chunk that loads when it is first opened. Most of the main bundle is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
 
 The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles and fonts, and connections only to itself and the Supabase project. The dev server leaves it out, because hot reloading needs inline scripts.
 
@@ -500,3 +548,16 @@ Milestone 7 (Supabase and auth; the plan is [docs/design/server-rounds.md](docs/
 - **On the server, the CPU's random numbers come from `crypto.getRandomValues`**, as the plan says, not from a seed.
 - **The browser uses only Supabase's auth and API clients** (`@supabase/auth-js` and `@supabase/postgrest-js`), the parts of `supabase-js` the game needs.
 - **The NEW CHALLENGER card and the account page** are milestone 8. `record_match()` already returns the fighters each match unlocks. The QA and red-team findings are in [the milestone 7 review](docs/reviews/milestone-7.md).
+
+Milestone 8 (progression and the account page):
+
+- **"Each of the seven unlock conditions fires when its condition is met and not before"** is tested in the database (`db/unlocks.test.ts`). For each condition a fresh account plays the matches that lead up to it, recorded the way the play function records them, and the test checks exactly which fighters every match unlocks: nothing until the match that meets the condition, then that fighter, and never the same fighter twice. The starters count as the seventh condition, tested from all three starting points. A fresh account owns exactly its starter.
+- **Progress counts what the next match adds to.** "Win 3 matches in a row" shows your current run, not your best: a best run of 3 would already have unlocked Dmitri. "Beat every other fighter" counts the different fighters you have beaten, out of 7. A one-off condition (a single perfect win) shows no count.
+- **The NEW CHALLENGER card opens over the result screen**, which can't be reached behind it until the last card is dismissed. Its beats are set in `challengerTimeline()`: the stage slides in over 0.48 s, the fighter walks on from 0.52 s and raises an arm at 1.18 s, the name prints from 1.5 s at 70 ms a letter and the art at 35 ms a letter, then the banner stamps down. The longest, for Ana Beatriz Vilar, is complete at 3.67 s.
+- **What dismisses the card.** Any key or tap during the beats shows the finished card, and never dismisses it: focus starts on the card itself, so a key pressed to skip the finisher can't also skip the card, and a key held down from the arena is ignored. When the card is complete, focus moves to **Continue**. Continue, Enter, Space or Escape dismisses it.
+- **Several unlocks get a card each**, in roster order, marked "Unlocked 1 of 3" and so on.
+- **The account page has its own address**, `/account`, so the browser's Back button leaves it and it can be reloaded or bookmarked. Anyone not signed in who opens it is sent to the title, which offers sign-in. It loads when first opened, so the rest of the game doesn't carry it.
+- **Fighter records** list every unlocked fighter, with zeros for any not yet played, from a new `fighter_records` view that only ever sees the player's own matches. **Recent matches** are ranked matches, since unranked ones aren't saved; a forfeit says so. The win rate is rounded to a whole percentage and shows a dash before the first match. Dates are in the browser's own format.
+- **A new handle** follows the sign-up rules, and changing only its case is allowed. The old handle is free for anyone at once.
+- **Changing the password needs the current one** (Supabase's `require_current_password`, now on locally), unless the session came from an email link: then Supabase doesn't ask, so the form says the field isn't needed.
+- **Deleting the account needs the password as well as the typed handle.** The spec asks for a typed confirmation. The review found that alone lets anyone at a signed-in browser delete the account for good, so the server also requires a sign-in within the last 10 minutes, and the page signs in again with the password first ([the milestone 8 review](docs/reviews/milestone-8.md), R1). The handle must be typed exactly, in its own case, and the page shows it that way even in an uppercase label.
