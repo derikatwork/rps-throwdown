@@ -1,17 +1,31 @@
 // Screen flow: Title → Select → Arena → Result, with the rig lab at #lab.
-// Login and Account arrive with Supabase in milestone 7.
+//
+// With accounts (a build with a Supabase project): Title offers sign-in and sign-up
+// (Login), a new account picks its starter (Starter), and a signed-in player's matches
+// run on the server (ServerAuthority) and are saved. Guests play the three starters on
+// the local engine, unranked. The account page arrives in milestone 8.
 import { useEffect, useState } from 'react';
 import { ROSTER, entryById } from './fighters';
 import type { RosterEntry } from './fighters/rig';
-import { PERSONALITIES, botHandle, createBot, pickBotFighter, tierFor, type BotOpponent } from './game/bots';
-import type { MatchResult } from './game/engine';
+import { LocalAuthority, type RoundAuthority } from './game/authority';
+import { PERSONALITIES, botHandle, createBot, pickBotFighter, tierFor } from './game/bots';
+import { createMatch, playExchange, type MatchResult, type MatchState } from './game/engine';
 import { freshSeed, seededRng } from './game/rng';
-import type { Rng } from './game/types';
+import { STARTER_IDS, type FighterId } from './game/roster';
+import type { Exchange } from './game/types';
 import { RigLab } from './lab/RigLab';
+import { signOut, useAccount } from './lib/auth';
+import { PlayCallError, ServerAuthority, resumeRanked, startRanked } from './lib/play';
+import { chooseStarter } from './lib/profile';
+import { backend } from './lib/supabase';
+import type { ResumeAnswer } from './server/play';
 import { Arena } from './screens/Arena';
+import { Login, type LoginMode } from './screens/Login';
 import { Result } from './screens/Result';
 import { Select } from './screens/Select';
-import { Title } from './screens/Title';
+import { Starter } from './screens/Starter';
+import { Title, type TitleAccount } from './screens/Title';
+import { Waiting } from './screens/Waiting';
 import './screens/screens.css';
 
 export type MatchSetup = Readonly<{
@@ -19,13 +33,14 @@ export type MatchSetup = Readonly<{
   player: RosterEntry;
   opponent: RosterEntry;
   opponentHandle: string;
-  bot: BotOpponent;
-  rng: Rng;
+  authority: RoundAuthority;
+  /** A ranked match picked up part-way, after a reload. */
+  resumeFrom?: MatchState;
 }>;
 
 /**
- * A fresh match: new seed, new bot, so the pattern model starts from nothing. The bot is
- * Novice until accounts track matches played (milestone 7). A rematch keeps the opponent.
+ * A fresh unranked match on the local engine: new seed, new bot, so the pattern model
+ * starts from nothing. Guests always face the Novice tier. A rematch keeps the opponent.
  * The seed decides the opponent, their handle and every choice the bot makes; tests pass
  * one to replay a match exactly.
  */
@@ -35,21 +50,45 @@ export function newMatch(id: number, playerId: string, rematchOf?: MatchSetup, s
   const opponent = rematchOf?.opponent ?? entryById(pickBotFighter(rng, ROSTER.map((e) => e.fighter.id), playerId));
   const opponentHandle = rematchOf?.opponentHandle ?? botHandle(rng);
   const bot = createBot({ tier: tierFor(0), personality: PERSONALITIES[opponent.fighter.personality], rng });
-  return Object.freeze({ id, player, opponent, opponentHandle, bot, rng });
+  return Object.freeze({ id, player, opponent, opponentHandle, authority: new LocalAuthority(bot, rng) });
+}
+
+/** The engine's state after the throws a resumed match has already played. */
+function replay(history: readonly Exchange[]): MatchState {
+  return history.reduce((state, e) => playExchange(state, e.player, e.opponent, { playerAuto: e.playerAuto }), createMatch());
 }
 
 type Screen =
   | { name: 'title' }
+  | { name: 'login'; mode: LoginMode }
   | { name: 'select' }
+  | { name: 'starting'; error?: string; unranked?: () => void }
   | { name: 'arena'; match: MatchSetup }
-  | { name: 'result'; match: MatchSetup; result: MatchResult };
+  | { name: 'result'; match: MatchSetup; result: MatchResult; prompt: boolean };
 
 const isLab = () => window.location.hash === '#lab';
+
+/** A guest is invited to sign up once, after their first win. */
+const PROMPTED_KEY = 'rps-throwdown:guest-prompted';
+function takeFirstWinPrompt(): boolean {
+  try {
+    if (window.localStorage.getItem(PROMPTED_KEY)) return false;
+    window.localStorage.setItem(PROMPTED_KEY, '1');
+    return true;
+  } catch {
+    return false; // storage blocked: never nag
+  }
+}
 
 export function App() {
   const [screen, setScreen] = useState<Screen>({ name: 'title' });
   const [lab, setLab] = useState(isLab);
   const [matches, setMatches] = useState(0);
+  const { account, reload } = useAccount();
+  const [live, setLive] = useState<ResumeAnswer['live']>(null);
+  const [notice, setNotice] = useState('');
+  // Bumped to look for a live match again, such as after leaving one the server refused.
+  const [resumeCheck, setResumeCheck] = useState(0);
 
   useEffect(() => {
     const onHash = () => setLab(isLab());
@@ -57,18 +96,157 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  const signedIn = account.status === 'signedIn' ? account : null;
+  const userId = signedIn?.profile.id ?? null;
+  const hasStarter = Boolean(signedIn?.profile.starterId);
+
+  // Once signed in: leave the login screen, and look for a ranked match left mid-way.
+  useEffect(() => {
+    if (!userId) {
+      setLive(null);
+      return;
+    }
+    setScreen((s) => (s.name === 'login' ? { name: 'title' } : s));
+    if (!backend || !hasStarter) return;
+    let current = true;
+    resumeRanked(backend).then(
+      (r) => {
+        if (!current) return;
+        setLive(r.live);
+        if (r.expired) setNotice('Your unfinished match timed out and counted as a loss.');
+      },
+      () => {}, // the title just won't offer a resume
+    );
+    return () => {
+      current = false;
+    };
+  }, [userId, hasStarter, resumeCheck]);
+
   if (lab) return <RigLab />;
 
-  const start = (playerId: string, rematchOf?: MatchSetup) => {
+  const accountsOn = account.status !== 'off';
+  const nextId = () => {
     setMatches((n) => n + 1);
-    setScreen({ name: 'arena', match: newMatch(matches + 1, playerId, rematchOf) });
+    return matches + 1;
   };
 
+  const startUnranked = (playerId: string, rematchOf?: MatchSetup) => {
+    setScreen({ name: 'arena', match: newMatch(nextId(), playerId, rematchOf) });
+  };
+
+  /** Ask the server for a ranked match. Started from a click, never an effect, so it runs once. */
+  const startRankedMatch = (playerId: string, rematch: boolean) => {
+    if (!backend) return;
+    const api = backend;
+    setScreen({ name: 'starting' });
+    setLive(null);
+    setNotice('');
+    startRanked(api, playerId, rematch).then(
+      (s) => {
+        const match: MatchSetup = Object.freeze({
+          id: nextId(),
+          player: entryById(s.match.fighter),
+          opponent: entryById(s.match.opponent),
+          opponentHandle: s.match.handle,
+          authority: new ServerAuthority(api, s.match.id, s.next),
+        });
+        setScreen({ name: 'arena', match });
+      },
+      (e: unknown) => {
+        const message = e instanceof Error ? e.message : String(e);
+        // The server is down or unreachable: offer the local engine, unranked (D3).
+        const down = e instanceof PlayCallError ? e.status === 0 || e.status >= 500 : true;
+        const owned = signedIn?.profile.unlocked ?? [];
+        setScreen({ name: 'starting', error: message, unranked: down && owned.includes(playerId as FighterId) ? () => startUnranked(playerId) : undefined });
+      },
+    );
+  };
+
+  const resumeMatch = () => {
+    if (!backend || !live) return;
+    const match: MatchSetup = Object.freeze({
+      id: nextId(),
+      player: entryById(live.fighter),
+      opponent: entryById(live.opponent),
+      opponentHandle: live.handle,
+      authority: new ServerAuthority(backend, live.id, live.next, live.history),
+      resumeFrom: replay(live.history),
+    });
+    setLive(null);
+    setScreen({ name: 'arena', match });
+  };
+
+  const pick = (playerId: string, rematchOf?: MatchSetup) => {
+    if (signedIn) startRankedMatch(playerId, rematchOf !== undefined);
+    else startUnranked(playerId, rematchOf);
+  };
+
+  const finish = (match: MatchSetup, result: MatchResult) => {
+    if (match.authority.ranked) void reload(); // new unlocks
+    const prompt = account.status === 'guest' && result.result === 'win' && takeFirstWinPrompt();
+    setScreen({ name: 'result', match, result, prompt });
+  };
+
+  const doSignOut = () => {
+    if (backend) void signOut(backend).finally(() => setScreen({ name: 'title' }));
+  };
+
+  // A new account picks its starter before anything else.
+  if (signedIn && !hasStarter && screen.name !== 'arena' && screen.name !== 'result') {
+    return (
+      <Starter
+        handle={signedIn.profile.handle}
+        onChoose={async (id) => {
+          await chooseStarter(backend!, id);
+          await reload();
+          setScreen({ name: 'select' });
+        }}
+        onSignOut={doSignOut}
+      />
+    );
+  }
+
   switch (screen.name) {
-    case 'title':
-      return <Title onPlay={() => setScreen({ name: 'select' })} />;
+    case 'title': {
+      let bar: TitleAccount | undefined;
+      if (account.status === 'loading') bar = { kind: 'loading' };
+      else if (account.status === 'guest') bar = { kind: 'guest', onSignIn: () => setScreen({ name: 'login', mode: 'signIn' }), onSignUp: () => setScreen({ name: 'login', mode: 'signUp' }) };
+      else if (account.status === 'signedIn') bar = { kind: 'signedIn', handle: account.profile.handle, onSignOut: doSignOut };
+      else if (account.status === 'error') bar = { kind: 'error', message: account.message, onRetry: () => void reload(), onSignOut: doSignOut };
+      return (
+        <Title
+          account={bar}
+          resume={live ? { opponentHandle: live.handle, onResume: resumeMatch } : undefined}
+          notice={notice || undefined}
+          onPlay={() => setScreen({ name: 'select' })}
+        />
+      );
+    }
+    case 'login':
+      return <Login key={screen.mode} backend={backend!} initialMode={screen.mode} onBack={() => setScreen({ name: 'title' })} />;
     case 'select':
-      return <Select onPick={(id) => start(id)} onBack={() => setScreen({ name: 'title' })} />;
+      if (account.status === 'loading') return <Waiting title="Select" message="Loading your account." />;
+      // Signed in, but the profile didn't load: not a guest, and not able to play ranked.
+      if (account.status === 'error') return <Waiting title="Select" message="" error={account.message} onBack={() => setScreen({ name: 'title' })} />;
+      return (
+        <Select
+          available={signedIn ? signedIn.profile.unlocked : accountsOn ? STARTER_IDS : undefined}
+          lockedHint={accountsOn && !signedIn ? 'Sign up to earn' : undefined}
+          note={signedIn ? `Ranked: your matches count for ${signedIn.profile.handle}.` : accountsOn ? 'Guest: matches are unranked and not saved.' : undefined}
+          onPick={(id) => pick(id)}
+          onBack={() => setScreen({ name: 'title' })}
+        />
+      );
+    case 'starting':
+      return (
+        <Waiting
+          title="Get ready"
+          message="Finding you an opponent."
+          error={screen.error}
+          onBack={() => setScreen({ name: 'select' })}
+          onUnranked={screen.unranked}
+        />
+      );
     case 'arena': {
       const { match } = screen;
       return (
@@ -77,21 +255,35 @@ export function App() {
           player={match.player}
           opponent={match.opponent}
           opponentHandle={match.opponentHandle}
-          bot={match.bot}
-          rng={match.rng}
-          onFinish={(result) => setScreen({ name: 'result', match, result })}
+          authority={match.authority}
+          resumeFrom={match.resumeFrom}
+          modeLabel={match.authority.ranked ? 'Ranked' : accountsOn ? 'Unranked' : undefined}
+          onFinish={(result) => finish(match, result)}
+          onLeave={() => {
+            void reload();
+            setResumeCheck((n) => n + 1);
+            setScreen({ name: 'title' });
+          }}
         />
       );
     }
     case 'result': {
       const { match, result } = screen;
+      const final = match.authority instanceof ServerAuthority ? match.authority.final() : null;
       return (
         <Result
           result={result}
           player={match.player}
           opponent={match.opponent}
           opponentHandle={match.opponentHandle}
-          onRematch={() => start(match.player.fighter.id, match)}
+          saveNote={match.authority.ranked ? 'Saved to your account.' : accountsOn ? 'Unranked: not saved.' : undefined}
+          unlocked={final?.unlocked}
+          signUpPrompt={
+            screen.prompt
+              ? { onSignUp: () => setScreen({ name: 'login', mode: 'signUp' }), onDismiss: () => setScreen({ ...screen, prompt: false }) }
+              : undefined
+          }
+          onRematch={() => (match.authority.ranked ? startRankedMatch(match.player.fighter.id, true) : startUnranked(match.player.fighter.id, match))}
           onSelect={() => setScreen({ name: 'select' })}
           onTitle={() => setScreen({ name: 'title' })}
         />

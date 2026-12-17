@@ -114,9 +114,21 @@ With reduced motion turned on, each shows as one still picture at the moment it 
 
 ### Progression
 
-A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages, with the unlock condition and your progress printed underneath ("2 of 5 wins"). When a match unlocks someone, the result screen stops for a **NEW CHALLENGER** card. Unlocks are worked out on the server after each match, never in the browser.
+A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your starter, and the choice is permanent. The other seven are earned by playing. In fighter select, locked fighters stand as black silhouettes on their stages. Unlocks are worked out on the server after each match, never in the browser, and a fighter you have earned is in fighter select when you get back to it.
 
-Accounts and progression arrive in milestones 7 and 8. Until then every visitor can play all eight fighters against a Novice CPU, and wins, perfects and finishers landed aren't saved anywhere yet.
+Milestone 8 adds the rest: the unlock condition and your progress under each locked fighter ("2 of 5 wins"), a **NEW CHALLENGER** card on the result screen when a match unlocks someone, and the account page.
+
+### Accounts and ranked play
+
+You can play without an account. A guest plays the three starters against a Novice CPU, and nothing is saved: fighter select says so, the other five fighters read "Sign up to earn", and after a guest's first win the result screen invites them to sign up, once.
+
+**Signing up** takes an email, a password of at least 8 characters, and a handle for the leaderboard: 3 to 16 letters, digits or underscores. Handles are unique whatever their case, and are checked against a list of blocked words, including common digit swaps such as 0 for o. You sign in with your password, or with a one-time link sent by email. A new account then picks its starter.
+
+**Signed-in matches are ranked, and run on the server.** The browser sends your pick. The server chose the CPU's throw before your pick arrived, works out the result, and sends it back with both health bars. The CPU's throw never reaches the browser before you pick, and the browser never reports a result: the server writes the match to your account when it ends and works out any unlocks in the same step. So that you don't have to take the server's word for it, it sends a seal of each CPU throw (a SHA-256 hash) before you pick, and the game checks the throw against the seal when it is revealed.
+
+**The CPU gets harder as you play**: Novice for your first 3 matches, Veteran up to your 10th, then Master. The last fighter you have left to unlock always fights at Master.
+
+**Leaving a match.** A ranked match you leave unfinished counts as a loss when you start another, or after 15 minutes without a throw. If the page reloads or the connection drops, the title screen offers **Resume match**, and a throw whose answer went missing is sent again. If the server can't be reached when a match starts, you can play an unranked match instead, which isn't saved.
 
 ## Screenshots
 
@@ -130,6 +142,19 @@ These are taken from the game itself with `npm run screenshots`. They are docume
   <tr>
     <td align="center">Title</td>
     <td align="center">Fighter select</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/signup.png" alt="The sign-up screen: Sign in and Create account tabs, then email, password and handle fields with their rules, and a Create account button."></td>
+    <td width="33%"><img src="docs/screenshots/starter.png" alt="Pick your starter: Rei, Nok and Ji-woo on their home stages, with Nok chosen, a Start with Nok button, and a warning that the choice is permanent."></td>
+    <td width="33%"><img src="docs/screenshots/select-ranked.png" alt="Fighter select for a new ranked player who chose Nok: Nok in colour, and the seven others as black silhouettes on their stages, each marked Locked."></td>
+  </tr>
+  <tr>
+    <td align="center">Sign up</td>
+    <td align="center">Starter pick</td>
+    <td align="center">Fighter select, ranked</td>
   </tr>
 </table>
 
@@ -181,7 +206,7 @@ Built milestone by milestone, following the build order in the spec.
 | 4 | Remaining six fighters and stages | Done |
 | 5 | Specials | Done |
 | 6 | Finishers | Done |
-| 7 | Supabase and auth | Not started |
+| 7 | Supabase and auth | Done |
 | 8 | Progression and the account page | Not started |
 | 9 | Polish and ship | Not started |
 
@@ -227,7 +252,52 @@ To retake the screenshots in this README (also with that Chromium), run:
 npm run screenshots
 ```
 
-`npm run dev` serves the app at http://localhost:5173: title, fighter select with all eight fighters, a best-of-five against a Novice CPU with a special on every round win and a finisher on a perfect win, and the result screen with Rematch, Change fighter and Title.
+`npm run dev` serves the app at http://localhost:5173: title, fighter select, a best-of-five against the CPU with a special on every round win and a finisher on a perfect win, and the result screen with Rematch, Change fighter and Title. Without a Supabase project there is no sign-in, all eight fighters are open, and every match runs in the browser against a Novice CPU, as before milestone 7.
+
+### Accounts
+
+Accounts need a Supabase project: a local one for development and the tests, or a hosted one.
+
+**Locally**, the Supabase CLI (a dev dependency) runs the whole stack in Docker: Postgres with the migrations in `supabase/migrations`, auth, the API, the `play` Edge Function, and Mailpit, which catches sign-in emails at http://127.0.0.1:54324. With Docker running:
+
+```bash
+npx supabase start
+```
+
+```bash
+npm run test:db
+```
+
+`npm run test:db` runs against that stack. It checks that one account can't read another's rows, that the browser can't write a match, an unlock or a stat, and that a server-run match plays, seals, refuses and forfeits as it should. To play against the stack, copy `.env.e2e` to `.env.local` (it holds the stack's public URL and publishable key, the same on every machine) and run `npm run dev`.
+
+The end-to-end tests build with `.env.e2e` and use the same stack. When it isn't running, the account tests skip; in CI they fail instead, and CI starts the stack before the tests. To stop it:
+
+```bash
+npx supabase stop
+```
+
+**A hosted project.** Create one on supabase.com, then link it, push the schema and deploy the function:
+
+```bash
+npx supabase link --project-ref your-project-ref
+```
+
+```bash
+npx supabase db push
+```
+
+```bash
+npx supabase functions deploy play
+```
+
+Then, in the project's authentication settings:
+- Set the site URL to the address the game is served from, and add it to the redirect URLs, so sign-in links come back to the game.
+- Turn email confirmations on. The local stack leaves them off so the tests can sign up straight away, and with them off, sign-up tells anyone whether an email already has an account.
+- Keep the minimum password length at 8 or more, to match the sign-up form.
+
+Last, copy `.env.example` to `.env.local` (or set the same two variables wherever the game is built) with the project's URL and its anon or publishable key. Only those two values go into the build. The `play` function reads the service key from its own environment on Supabase. The game refuses a secret key at start-up, and `npm run build` fails if one reaches the bundle.
+
+The function imports the game code from `src/game` and `src/server`, outside `supabase/functions`. That works with the local stack; deploying it has not yet been tried against a hosted project.
 
 ### Rig lab
 
@@ -260,6 +330,9 @@ src/
     round.ts     the arena's round flow as a pure state machine (milestone 3; the finisher in milestone 6)
     *.test.ts    unit tests
     fighter.ts   the Fighter record type and unlock rules (milestone 2)
+    roster.ts    fighter ids, starters, bot styles and unlock rules, without the art (milestone 7)
+    authority.ts the RoundAuthority seam; LocalAuthority runs a match in the browser
+    commit.ts    the seal on each server-chosen throw: SHA-256 of match, throw, move and nonce
   fighters/      fighter art on the shared rig (milestone 2; six more in milestone 4)
     rig.tsx      canvas anchors, arm states, colour rules, the shared hand(), <FighterRig> (vector)
     rig.css      arm rotation, pump, mirroring, silhouettes, reduced motion
@@ -286,26 +359,43 @@ src/
     finishers.tsx     the finisher sequence, one component per fighter, and the camera push
   screens/       Title, Select, Arena and Result (milestone 3)
     Arena.tsx    the split-diagonal arena, HUD and round clock
+    Login.tsx    sign in, create an account, or get a sign-in link (milestone 7)
+    Starter.tsx  a new account's one-time starter pick
+    Waiting.tsx  waiting for the server, with the unranked offer when it's down
+  lib/           the browser's side of accounts (milestone 7)
+    supabase.ts  the auth and API clients, from the public URL and anon key only
+    keys.ts      recognises secret keys, for the start-up check and the build's guard
+    auth.ts      sign-up, sign-in, sign-in links, sign-out and the account state
+    profile.ts   the player's profile and unlocks, and the starter pick
+    play.ts      ServerAuthority: calls the play function, retries, and checks every seal
+  server/
+    play.ts      the play function's logic: start, throw and resume; tested in Node, served on Deno
   lab/           rig lab, the fighters' test bench (at #lab)
   styles/
     tokens.css   palette, type and sizing tokens
     arcade.css   base styles
   App.tsx        screen flow: title, select, arena, result
+supabase/
+  migrations/          the schema, row-level security, record_match and the play functions
+  functions/play/      the Edge Function's entry point on Deno
+  config.jsonc         the local stack's settings
+db/                    database tests against the local stack (npm run test:db)
 scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate)
 scripts/screenshots/   retakes the README screenshots (npm run screenshots)
 e2e/                   Playwright: full matches on desktop and phone, the whole roster on select, every special and finisher
+  accounts.spec.ts     sign-up, ranked matches, resume, retries and tampering, against the local stack
   outcomes.ts          seeded matches that end 3–0, 3–1 and 3–2
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
 docs/design/           the 16-bit art pipeline, and plans for later milestones such as server-run rounds
 docs/screenshots/      the README screenshots (documentation only, not part of the build)
-.github/workflows/     CI: typecheck, unit tests, build and end-to-end tests on every pull request
+.github/workflows/     CI: typecheck, unit tests and build; then a local Supabase stack, the database tests and the end-to-end tests
 ```
 
-The build is about 604 kB of JavaScript (167 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. `vite.config.ts` sets the size warning at 700 kB, so a jump still warns.
+The build is about 745 kB of JavaScript (202 kB gzipped). Most of that is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
 
-The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles, fonts and connections. The dev server leaves it out, because hot reloading needs inline scripts.
+The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles and fonts, and connections only to itself and the Supabase project. The dev server leaves it out, because hot reloading needs inline scripts.
 
 ## How the spec was read
 
@@ -389,3 +479,24 @@ Milestone 6 (finishers):
 - **Three things can end a finisher**: its own animation at 4.5 s, a safety timer 1.5 s later in case the animation never reports (as in a background tab), and the arena's own fallback 3 s after the end. The result is sent once, whichever comes first.
 - **No finisher can count as a flash.** The white flash is a single flash: it jumps to 90% white and fades out in three steps over 240 ms. Within a finisher, fewer than 800 sprite pixels may change more than three times in any second, under the area WCAG 2.3.1 allows. The most is about 210, in Rei's flurry.
 - **"Never on a 3–1 or 3–2" is tested on real matches.** The end-to-end tests fix the match's random seed (the game asks the browser for one random number per match), then play throws known to end 3–0, 3–1 and 3–2 against the seeded opponent. A unit test replays those matches against the real bot to prove the scores, so a change to the bot fails there first, with a clear message. The QA and red-team findings are in [the milestone 6 review](docs/reviews/milestone-6.md).
+
+Milestone 7 (Supabase and auth; the plan is [docs/design/server-rounds.md](docs/design/server-rounds.md)):
+
+- **Signed-in matches run on the server**, as the accepted plan sets out, so the browser never reports a result. The spec has the browser call `record_match()`. Here only the `play` Edge Function calls it, at the end of a match the server played itself. That closes forged results (milestone 2 review, R2) and the CPU's move sitting in the browser (milestone 3 review, R2).
+- **The migrations are named with timestamps** (`20261217000000_schema.sql` and `20261217000100_policies.sql`), because the Supabase CLI applies them in the order of that prefix. Their contents are the spec's `schema.sql` and `policies.sql`.
+- **`stats` is a table, not a materialized view.** It has the spec's columns and lives in the private schema. Refreshing a materialized view recomputes every player's record and makes every other match wait for it: with 200,000 matches stored, recording one took 0.9 s. `record_match()` now rewrites only the one player's row, in 5 to 9 ms for a typical player. `public.stats` is a view that shows each player their own row.
+- **"Read and write policies restricted to `auth.uid() = user_id`"** is read as read policies only. The browser has no write policy and no write grant on any table. It writes in exactly one place, the one-time starter pick, through `choose_starter()`. Everything else is written by functions only the server may call. Tables and functions that later migrations add start closed to the browser too, and a database test checks that.
+- **`matches` has four more columns:** `seq` orders matches for streaks, `forfeit` marks a match left unfinished, `live_match_id` is unique so a match is recorded once (milestone 6 review, R4), and `throws` keeps every exchange for audits. `finisher_landed` is worked out like `perfect`, never taken from the caller (milestone 6 review, R3).
+- **The plan's `apply_throw` is called `play_throw`**, beside `play_start`, `play_live` and `play_context`. They take the user id from the play function, which has checked the session, and the browser can't call any of them.
+- **A forfeit is a loss** (decision D2). It ends a win streak, and its row keeps the rounds as they stood.
+- **The rate limits** (D5) are one live match per account, throws at least 1.5 s apart and at most 100 throws in a match. The red-team pass added one: a new start within 1.5 s of the last is refused if it would forfeit that match, because each forfeit is a recorded loss.
+- **A ranked match starts before the arena opens**, not during the round-one intro as the plan said. The intro shows the opponent and their handle, which the server chooses. The wait is usually too short to notice.
+- **Guests play the three starters, against a Novice CPU.** The spec lets guests play unranked matches without saying with whom, and opening all eight would give away what an account has to earn. A build with no Supabase project keeps all eight open, as before.
+- **The guest's sign-up prompt** shows once per browser, after the first win.
+- **The sign-in link is for existing accounts only.** A new account needs a handle, which only the sign-up form asks for.
+- **Handles** are unique whatever their case (`citext`). Blocked words are checked after folding case and common digit swaps (0 for o, 1 for i, 3 for e, 4 for a, 5 for s, 7 for t). Short words that turn up inside ordinary words are blocked only as a whole handle or a whole part between underscores. `handle_status()` lets the form explain a refusal before the account is made.
+- **The unlock rules live in the database** (`private.roster`), copied from the fighter records. `src/game/roster.test.ts` fails if the fighter records, `src/game/roster.ts` and the migration ever disagree. "Beat every other fighter at least once" means wins over seven different fighters, and "3 matches in a row" counts your best streak so far, so it can't be lost.
+- **The leaderboard view** (handle, wins and perfects) can already be read by anyone, signed in or not. The leaderboard screen comes in a later milestone.
+- **On the server, the CPU's random numbers come from `crypto.getRandomValues`**, as the plan says, not from a seed.
+- **The browser uses only Supabase's auth and API clients** (`@supabase/auth-js` and `@supabase/postgrest-js`), the parts of `supabase-js` the game needs.
+- **The NEW CHALLENGER card and the account page** are milestone 8. `record_match()` already returns the fighters each match unlocks. The QA and red-team findings are in [the milestone 7 review](docs/reviews/milestone-7.md).

@@ -14,7 +14,10 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "noEmit": true,
+    // src/game and src/server also run on Deno in the play Edge Function, and Deno needs
+    // the extension on every relative import.
+    "allowImportingTsExtensions": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "scripts", "e2e", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "scripts", "e2e", "db", "vite.config.ts", "vitest.db.config.ts", "playwright.config.ts"]
 }

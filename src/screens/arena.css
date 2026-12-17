@@ -399,3 +399,30 @@
   .arena-callout,
   .arena-pick { forced-color-adjust: none; }
 }
+
+/* Ranked or unranked, under the round. */
+.hud-mode {
+  font-family: var(--font-hud);
+  font-size: 8px;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--signal);
+  white-space: nowrap;
+}
+
+/* The server stopped answering mid-throw. Sits over the stage until the player retries. */
+.arena-failure {
+  position: absolute;
+  inset: auto 8px 8px;
+  z-index: 30;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 12px;
+  text-align: center;
+  font-size: 10px;
+  line-height: 1.7;
+  background: var(--ink-2);
+  border: var(--px) solid var(--danger);
+  box-shadow: var(--drop);
+}

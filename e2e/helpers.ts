@@ -1,17 +1,20 @@
 // Helpers the e2e specs share.
 import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
-/** Collect console errors, page errors, CSP violations and requests to other hosts. */
-export async function watch(page: Page, baseURL: string) {
+/**
+ * Collect console errors, page errors, CSP violations and requests to other hosts. Pass
+ * the Supabase stack's URL in `allowed` for tests that sign in.
+ */
+export async function watch(page: Page, baseURL: string, allowed: readonly string[] = []) {
   const problems: string[] = [];
-  const origin = new URL(baseURL).origin;
+  const origins = new Set([baseURL, ...allowed].map((u) => new URL(u).origin));
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(`console: ${m.text()}`);
   });
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
   page.on('request', (r) => {
     const url = new URL(r.url());
-    if (url.protocol !== 'data:' && url.origin !== origin) problems.push(`offsite request: ${r.url()}`);
+    if (url.protocol !== 'data:' && !origins.has(url.origin)) problems.push(`offsite request: ${r.url()}`);
   });
   await page.addInitScript(() => {
     document.addEventListener('securitypolicyviolation', (e) => {

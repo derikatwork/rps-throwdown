@@ -1,4 +1,4 @@
-import type { Rng } from './types';
+import type { Rng } from './types.ts';
 
 /** mulberry32: a small, fast PRNG. The same seed always yields the same sequence. */
 export function seededRng(seed: number): Rng {
@@ -27,4 +27,17 @@ export function randomInt(rng: Rng, min: number, max: number): number {
 export function pickOne<T>(rng: Rng, items: readonly T[]): T {
   if (items.length === 0) throw new Error('pickOne needs at least one item');
   return items[Math.floor(rng() * items.length)] as T;
+}
+
+/**
+ * A random source for the server, where nothing is replayed from a seed: every draw
+ * comes from the platform's cryptographic generator, so no seed can be worked out from
+ * the moves it makes (docs/design/server-rounds.md).
+ */
+export function cryptoRng(): Rng {
+  const buf = new Uint32Array(1);
+  return () => {
+    globalThis.crypto.getRandomValues(buf);
+    return (buf[0] ?? 0) / 4294967296;
+  };
 }

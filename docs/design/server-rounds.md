@@ -1,7 +1,19 @@
 # Plan: the server runs the rounds
 
-**Status:** accepted for milestone 7 on Dec 14, 2026, with all five decisions at the end settled as recommended.
+**Status:** built in milestone 7 (Dec 17, 2026). Accepted for milestone 7 on Dec 14, 2026, with all five decisions at the end settled as recommended.
 **Fixes:** milestone 2 review [R2](../reviews/milestone-2.md) (forged match results) and milestone 3 review [R2](../reviews/milestone-3.md) (the bot's move readable in devtools).
+
+## As built
+
+The plan below is what was built, with these differences. The [milestone 7 review](../reviews/milestone-7.md) has the red-team pass on the finished flow.
+
+- **`apply_throw` is `play_throw`.** The play function also calls `play_start`, `play_live` and `play_context`. All four take the user id from the function, which checks the session first, and none can be called from the browser.
+- **The match starts before the arena opens**, not during the round-one intro. The intro shows the opponent and their handle, which only the server knows, so a "Starting" screen waits for the answer. It is usually too short to notice.
+- **`stats` is a table in the private schema**, not the spec's materialized view. A refresh recomputed every player and made every other match wait: 0.9 s per match with 200,000 matches stored. `record_match()` now rewrites one player's row, in 5 to 9 ms.
+- **Starts are rate-limited too.** A start within 1.5 s of the last one is refused when it would forfeit a live match, because each forfeit is a recorded loss. A throw can also be refused after 100 throws, far more than a best-of-five with ties needs.
+- **A refused throw ends the match on screen.** If the server refuses a throw for good, or its answer doesn't match the seal it sent, the arena says the match can't go on and offers **Leave match**, rather than retrying forever.
+- **Default privileges.** Tables, views and functions that later migrations add start with no access for the browser, so a new function can't be called by accident before its grants are written.
+- **Tests.** The database tests are in `db/` (`npm run test:db`), the function's logic in `src/server/play.test.ts`, the browser's side in `src/lib/play.test.ts`, and the end-to-end account tests in `e2e/accounts.spec.ts`. CI starts a local Supabase stack for the database and end-to-end tests.
 
 ## The idea in one paragraph
 
