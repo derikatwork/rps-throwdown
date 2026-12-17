@@ -4,6 +4,7 @@
 // from the database is checked against the roster before the screens draw it
 // (milestone 5 review, R3): an unknown fighter id is dropped, never drawn.
 import type { Backend } from './supabase';
+import { NO_STATS, type PlayerStats } from '../game/progress';
 import { isFighterId, type FighterId } from '../game/roster';
 
 export type Profile = Readonly<{
@@ -14,18 +15,22 @@ export type Profile = Readonly<{
   createdAt: string;
   /** Unlocked fighters, starter included. */
   unlocked: readonly FighterId[];
+  /** The player's record, for progress toward each locked fighter. */
+  stats: PlayerStats;
 }>;
 
 /** A failure worth showing the player, in a sentence they can act on. */
 export class AccountError extends Error {}
 
 export async function loadProfile(backend: Backend): Promise<Profile | null> {
-  const [profile, unlocks] = await Promise.all([
+  const [profile, unlocks, stats] = await Promise.all([
     backend.rest.from('profiles').select('id, handle, starter_id, created_at').maybeSingle(),
     backend.rest.from('unlocks').select('fighter_id'),
+    backend.rest.from('stats').select('wins, losses, perfects, finishers, best_streak, current_streak, fighters_beaten').maybeSingle(),
   ]);
   if (profile.error) throw new AccountError(`Couldn't load your profile: ${profile.error.message}`);
   if (unlocks.error) throw new AccountError(`Couldn't load your fighters: ${unlocks.error.message}`);
+  if (stats.error) throw new AccountError(`Couldn't load your record: ${stats.error.message}`);
   const row = profile.data as { id: string; handle: string; starter_id: string | null; created_at: string } | null;
   if (!row) return null;
   const unlocked = (unlocks.data as { fighter_id: unknown }[]).map((u) => u.fighter_id).filter(isFighterId);
@@ -35,6 +40,25 @@ export async function loadProfile(backend: Backend): Promise<Profile | null> {
     starterId: isFighterId(row.starter_id) ? row.starter_id : null,
     createdAt: row.created_at,
     unlocked: Object.freeze(unlocked),
+    stats: toStats(stats.data),
+  });
+}
+
+/** A count from the database, or 0 for anything that isn't a whole number of at least 0. */
+const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
+
+/** The stats row, or no record at all for a player who hasn't finished a match. */
+export function toStats(row: unknown): PlayerStats {
+  if (!row || typeof row !== 'object') return NO_STATS;
+  const r = row as Record<string, unknown>;
+  return Object.freeze({
+    wins: count(r.wins),
+    losses: count(r.losses),
+    perfects: count(r.perfects),
+    finishers: count(r.finishers),
+    bestStreak: count(r.best_streak),
+    currentStreak: count(r.current_streak),
+    fightersBeaten: count(r.fighters_beaten),
   });
 }
 

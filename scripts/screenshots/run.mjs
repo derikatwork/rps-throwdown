@@ -1,6 +1,7 @@
 // npm run screenshots: retake the README's screenshots (docs/screenshots) from the game
 // itself, in Chromium from @playwright/test. They are documentation only: nothing in
 // docs/ ships in the build, and the game itself still has no raster images.
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
@@ -18,6 +19,30 @@ async function stackUp() {
   } catch {
     return false;
   }
+}
+
+/** The local stack's service-role key, to record matches as the play function would. */
+function serviceKey() {
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) return process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const status = execFileSync('npx', ['supabase', 'status', '-o', 'env'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const line = status.split('\n').find((l) => l.startsWith('SERVICE_ROLE_KEY='));
+  if (!line) throw new Error('supabase status gave no SERVICE_ROLE_KEY');
+  return line.slice('SERVICE_ROLE_KEY='.length).replace(/^"|"$/g, '');
+}
+
+const W = { player: 'strike', opponent: 'grapple', outcome: 'win' };
+const L = { player: 'strike', opponent: 'guard', outcome: 'loss' };
+
+/** Record a finished match for a player, as the play function does at the end of one. */
+async function recordMatch(userId, fighter, opponent, handle, throws) {
+  const env = loadEnv('e2e', root, 'VITE_');
+  const key = serviceKey();
+  const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/rpc/record_match`, {
+    method: 'POST',
+    headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ p_user: userId, p_live_match: crypto.randomUUID(), p_fighter: fighter, p_opponent: opponent, p_handle: handle, p_throws: throws, p_forfeit: false }),
+  });
+  if (!res.ok) throw new Error(`record_match: ${res.status} ${await res.text()}`);
 }
 
 // `npm run screenshots -- accounts` retakes only the account screens.
@@ -189,10 +214,45 @@ try {
       await page.screenshot({ path: out('starter.png'), fullPage: true });
       await page.getByRole('button', { name: 'Start with Nok' }).click();
       await page.getByRole('heading', { name: 'Select' }).waitFor();
+
+      // Six matches on record: four wins, one of them perfect. That unlocks Rei (two
+      // wins), Mei Lin (a perfect win) and Ji-woo (four wins), and leaves progress
+      // toward the rest.
+      const userId = await page.evaluate(() => {
+        const key = Object.keys(window.localStorage).find((k) => k.endsWith('-auth-token'));
+        return JSON.parse(window.localStorage.getItem(key)).user.id;
+      });
+      const played = [
+        ['ana', 'IronCrane_47', [L, W, W, W]],
+        ['rei', 'SilentOwl_12', [W, L, L, L]],
+        ['dmitri', 'NeonFox_94', [W, W, W]],
+        ['jiwoo', 'GhostLotus_08', [W, L, W, L, W]],
+        ['tetsuya', 'RustyBell_31', [L, L, W, L]],
+        ['ravi', 'IronCrane_47', [W, W, L, W]],
+      ];
+      for (const [opponent, handle, throws] of played) await recordMatch(userId, 'nok', opponent, handle, throws);
+      await page.reload();
+      await page.getByRole('button', { name: 'Play' }).click();
+      await page.getByRole('heading', { name: 'Select' }).waitFor();
       await page.screenshot({ path: out('select-ranked.png'), fullPage: true });
+
+      await page.getByRole('button', { name: 'Back' }).click();
+      await page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Account' }).click();
+      await page.locator('.account-match').first().waitFor();
+      await page.screenshot({ path: out('account.png'), fullPage: true });
       if (errors.length) throw new Error(errors.join('\n'));
       await context.close();
-      console.log('docs/screenshots: signup, starter, select-ranked');
+
+      // The NEW CHALLENGER card, finished (reduced motion opens it that way), from the
+      // rig lab's preview, which shows the same card the result screen does.
+      const lab = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+      const labPage = await lab.newPage();
+      await labPage.goto(new URL('/#lab', accounts.resolvedUrls.local[0]).href);
+      await labPage.evaluate(() => document.fonts.ready);
+      await labPage.getByRole('group', { name: 'New challenger' }).getByRole('button', { name: 'Ana', exact: true }).click();
+      await labPage.locator('.challenger-card').screenshot({ path: out('new-challenger.png') });
+      await lab.close();
+      console.log('docs/screenshots: signup, starter, select-ranked, account, new-challenger');
     } finally {
       await accounts.close();
     }

@@ -2,7 +2,8 @@
 // several sizes. Shows the 16-bit sprites the game draws, or the vector source they are
 // generated from (npm run pixelate). Either fighter can fire their special at the other,
 // from either side. Below: the whole roster in colour and in black, and every fighter on
-// every stage where the arena stands them, for the legibility check.
+// every stage where the arena stands them, for the legibility check. The NEW CHALLENGER
+// card can be played for any fighter, or for two at once as one match can unlock.
 import { useEffect, useRef, useState } from 'react';
 import { ROSTER, entryById } from '../fighters';
 import { ARM_STATES, FighterRig, PUMP_TOTAL_MS, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
@@ -10,6 +11,7 @@ import { Finisher } from '../fx/finishers';
 import { SPECIAL_TIMING, SpecialFx } from '../fx/specials';
 import { MOVES, MOVE_NAME, type Move } from '../game/types';
 import { PixelFighter, PixelStage } from '../pixel/PixelArt';
+import { NewChallenger } from '../screens/NewChallenger';
 import { STAGES } from '../stages';
 import './lab.css';
 
@@ -59,6 +61,9 @@ export function RigLab() {
   const [special, setSpecial] = useState<{ from: Side; take: number } | null>(null);
   // A finisher playing, the same way: which side lands it, and a count.
   const [finisher, setFinisher] = useState<{ from: Side; take: number } | null>(null);
+  // NEW CHALLENGER cards queued, as a match result would show them, and which is up.
+  const [challengers, setChallengers] = useState<{ ids: readonly string[]; at: number } | null>(null);
+  const challenger = challengers ? challengers.ids[challengers.at] : undefined;
   const shots = useRef(0);
   const boxes = { left: useRef<HTMLDivElement>(null), right: useRef<HTMLDivElement>(null) };
   const timers = useRef<number[]>([]);
@@ -258,6 +263,17 @@ export function RigLab() {
             {right.fighter.finisher.label} from the right
           </button>
         </div>
+        <div className="lab-group" role="group" aria-labelledby="lab-challenger">
+          <span id="lab-challenger" className="eyebrow">New challenger</span>
+          {ROSTER.map((e) => (
+            <button key={e.fighter.id} type="button" className="chip chip--small" onClick={() => setChallengers({ ids: [e.fighter.id], at: 0 })}>
+              {e.fighter.shortName}
+            </button>
+          ))}
+          <button type="button" className="chip chip--small" onClick={() => setChallengers({ ids: [leftId, rightId], at: 0 })}>
+            {left.fighter.shortName} + {right.fighter.shortName}
+          </button>
+        </div>
         <div className="lab-group">
           <button type="button" className="chip" aria-pressed={silhouette} onClick={() => setSilhouette((v) => !v)}>
             Silhouette
@@ -325,6 +341,14 @@ export function RigLab() {
           ))}
         </div>
       </section>
+      {challenger ? (
+        <NewChallenger
+          key={`${challenger}-${challengers!.at}`}
+          entry={entryById(challenger)}
+          count={{ at: challengers!.at + 1, of: challengers!.ids.length }}
+          onContinue={() => setChallengers((c) => (c && c.at + 1 < c.ids.length ? { ...c, at: c.at + 1 } : null))}
+        />
+      ) : null}
     </main>
   );
 }

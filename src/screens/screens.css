@@ -284,14 +284,231 @@
 .starter-confirm { min-height: 1.8em; font-size: 10px; line-height: 1.8; color: var(--signal); }
 
 /* A locked fighter on select: a silhouette on their stage, name hidden, not a button. */
-.fighter-card--locked { cursor: default; border-style: dashed; }
+.fighter-card--locked, .fighter-card--still { cursor: default; }
+.fighter-card--locked { border-style: dashed; }
 .fighter-card--locked .fighter-card-text b { color: var(--bone-dim); }
+.fighter-card--still:active { translate: none; }
+@media (hover: hover) {
+  .fighter-card--locked:hover, .fighter-card--still:hover { border-color: var(--ink-3); }
+}
+/* What unlocks a fighter, and how far along the player is. */
+.fighter-card-condition { color: var(--bone); text-transform: none; }
+.fighter-card-progress { display: grid; gap: 6px; color: var(--signal); }
+.fighter-card-note { color: var(--signal); }
+.progress-bar {
+  display: block;
+  height: calc(var(--px) * 3);
+  background: var(--black);
+  border: var(--px) solid var(--ink-3);
+}
+.progress-bar > span { display: block; height: 100%; background: var(--signal); }
 
 /* Result: whether the match counted, what it unlocked, and the guest's sign-up nudge. */
 .result-save { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
-.result-unlocked { font-size: 12px; line-height: 1.8; color: var(--signal); }
 .result-prompt { display: grid; gap: 14px; max-width: 520px; padding: 16px; font-size: 10px; line-height: 1.9; text-align: center; background: var(--ink-2); }
 
 /* Waiting on the account or the server. */
 .waiting { justify-content: center; }
 .waiting-message { max-width: 44ch; font-size: 12px; line-height: 1.8; text-align: center; }
+
+/* ---------------------------------------------------------- new challenger */
+/* The unlock card holds the result screen. Each part shows from its beat on (data-on),
+   and moves in whole steps like the sprites: the stage slides in, the fighter walks on,
+   the name and art print a letter at a time, and the banner stamps down. Parts not yet
+   on are clipped or transparent rather than hidden, so screen readers have the card's
+   name and description from the start. */
+.challenger {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgb(7 6 11 / 0.88);
+  outline: none;
+}
+.challenger-card {
+  width: min(100%, 560px);
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 16px;
+  text-align: center;
+  background: var(--ink-2);
+}
+.challenger-count { color: var(--bone-dim); }
+.challenger-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  container-type: inline-size;
+  overflow: hidden;
+  border: var(--px) solid var(--bone);
+  box-shadow: var(--drop);
+  opacity: 0;
+}
+.challenger-stage[data-on] { opacity: 1; animation: challenger-slide 480ms steps(6, end); }
+@keyframes challenger-slide { from { translate: 110% 0; } }
+.challenger-stage-box { position: absolute; inset: 0; }
+.challenger-fighter { display: block; height: 100%; opacity: 0; }
+.challenger-fighter .fig { height: 100%; }
+.challenger-fighter[data-on] { opacity: 1; animation: challenger-walk 640ms steps(8, end); }
+@keyframes challenger-walk { from { translate: -360% 0; } }
+.challenger-banner {
+  position: absolute;
+  top: 7%;
+  left: 0;
+  right: 0;
+  padding: 0.4em 0;
+  font-family: var(--font-display);
+  font-size: clamp(14px, 6.2cqw, 34px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--signal);
+  text-shadow: var(--px) var(--px) 0 var(--black);
+  background: var(--danger-shade);
+  border-block: var(--px) solid var(--black);
+  opacity: 0;
+}
+.challenger-banner[data-on] { opacity: 1; animation: challenger-stamp 320ms steps(4, end); }
+@keyframes challenger-stamp {
+  from { scale: 2.2; opacity: 0; }
+  50% { opacity: 1; }
+  to { scale: 1; }
+}
+.challenger-who { display: grid; justify-items: center; gap: 10px; }
+.challenger-name,
+.challenger-art { display: block; clip-path: inset(0 100% 0 0); }
+/* One line, always: the print reveals a letter at a time across a single line. The
+   longest name, Ana Beatriz Vilar, is 17 letters, which fit a 360 px phone at 4.6vw. */
+.challenger-name {
+  font-family: var(--font-display);
+  font-size: clamp(12px, 4.6vw, 20px);
+  white-space: nowrap;
+  line-height: 1.2;
+  color: var(--signal);
+  text-shadow: var(--px) var(--px) 0 var(--black);
+}
+.challenger-art { font-size: 10px; color: var(--bone-dim); white-space: nowrap; }
+.challenger-name[data-on],
+.challenger-art[data-on] { clip-path: none; animation: challenger-print calc(var(--chars) * 70ms) steps(var(--chars), end); }
+.challenger-art[data-on] { animation-duration: calc(var(--chars) * 35ms); }
+@keyframes challenger-print {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.challenger-note { font-size: 9px; line-height: 1.8; color: var(--bone); opacity: 0; }
+.challenger-note[data-on] { opacity: 1; }
+/* Skipped, or reduced motion: the finished card, at once. */
+.challenger[data-still] :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name, .challenger-art) { animation: none; }
+@media (min-width: 700px) and (min-height: 520px) {
+  .challenger-name { font-size: 28px; }
+  .challenger-art { font-size: 12px; }
+}
+/* A short screen, such as a phone on its side: the stage beside the words, so the
+   whole card and Continue fit without scrolling. */
+@media (max-height: 519px) and (min-width: 600px) {
+  .challenger-card { width: min(100%, 760px); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; }
+  .challenger-stage { grid-column: 1; grid-row: 1 / span 3; }
+  .challenger-count, .challenger-who, .challenger-continue { grid-column: 2; }
+  .challenger-name { font-size: clamp(12px, 2vw, 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .challenger :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name, .challenger-art) { animation: none; }
+}
+
+/* ---------------------------------------------------------------- account */
+.account { align-items: stretch; }
+.account > * { width: 100%; max-width: 1120px; margin-inline: auto; }
+.account > .btn { width: auto; }
+.account-top { display: flex; }
+.account-head { display: grid; gap: 18px; align-items: center; justify-items: center; text-align: center; }
+@media (min-width: 760px) {
+  .account-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); justify-items: start; text-align: left; }
+}
+.account-id { display: grid; gap: 10px; min-width: 0; }
+/* A handle is up to 16 characters: it shrinks to fit a phone rather than run off it. */
+.account-handle { font-size: clamp(16px, 6.4vw, 32px); overflow-wrap: anywhere; text-transform: none; }
+/* A handle quoted in an uppercase label keeps its own case. */
+.field-literal { font-weight: 400; text-transform: none; color: var(--bone); }
+.account-since { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
+.account-starter { display: grid; gap: 8px; width: 100%; font-size: 10px; color: var(--bone-dim); }
+.account-starter b { font-weight: 400; color: var(--signal); }
+.account-starter-stage { aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
+.account-section { display: grid; gap: 12px; }
+.account-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding-bottom: 8px; border-bottom: var(--px) solid var(--ink-3); }
+.account-section-title { font-family: var(--font-display); font-weight: 400; font-size: 14px; line-height: 1.2; text-transform: uppercase; color: var(--signal); text-shadow: var(--text-drop); }
+.account-section-note { font-size: 10px; color: var(--bone); }
+.account-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.account-stat { display: grid; gap: 8px; padding: 10px 12px; background: var(--ink-2); border: var(--px) solid var(--ink-3); }
+.account-stat dt { font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
+.account-stat dd { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--bone); }
+.account-table { width: 100%; max-width: 640px; border-collapse: collapse; font-size: 10px; line-height: 1.6; }
+.account-table th, .account-table td { padding: 8px 10px; text-align: right; }
+.account-table :is(th, td):first-child { text-align: left; }
+.account-table thead th { font-family: var(--font-hud); font-size: 8px; font-weight: 400; text-transform: uppercase; color: var(--bone-dim); }
+.account-table tbody tr { border-top: var(--px) solid var(--ink-3); }
+.account-table tbody th { font-weight: 400; color: var(--bone); }
+.account-empty { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
+.account-matches { list-style: none; display: grid; gap: 8px; max-width: 760px; }
+.account-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  font-size: 10px;
+  line-height: 1.6;
+  background: var(--ink-2);
+  border: var(--px) solid var(--ink-3);
+  border-left: calc(var(--px) * 3) solid var(--ink-3);
+}
+.account-match[data-result='win'] { border-left-color: var(--signal); }
+.account-match[data-result='loss'] { border-left-color: var(--danger); }
+.account-match-result { color: var(--bone); text-transform: uppercase; }
+.account-match-date { color: var(--bone-dim); text-align: right; }
+.account-match-who { grid-column: 1 / -1; color: var(--bone-dim); overflow-wrap: anywhere; }
+.tag-perfect {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 6px;
+  font-size: 8px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--signal);
+}
+.account-load-error { display: grid; justify-items: start; gap: 10px; }
+.account-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; align-items: start; }
+.account-form { display: grid; align-content: start; gap: 14px; padding: 16px; background: var(--ink-2); }
+.account-form-title { font-family: var(--font-display); font-weight: 400; font-size: 12px; line-height: 1.3; text-transform: uppercase; color: var(--bone); }
+.account-form .login-note { text-align: left; }
+.account-form--danger { border-color: var(--danger); }
+.account-form--danger .account-form-title { color: var(--danger); }
+.btn--danger {
+  background: var(--danger);
+  color: var(--black);
+  box-shadow:
+    inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197,
+    var(--drop);
+}
+.btn--danger:not([disabled]):active {
+  box-shadow:
+    inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197;
+}
+@media (hover: hover) {
+  .btn--danger:not([disabled]):hover {
+    background: #ff5c77;
+    box-shadow:
+      inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
+      inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff9aac,
+      var(--drop);
+  }
+}
+@media (min-width: 700px) and (min-height: 520px) {
+  .account-section-title { font-size: 18px; }
+  .account-stat dd { font-size: 28px; }
+  .account-table, .account-match { font-size: 12px; }
+  .account-table thead th, .account-stat dt { font-size: 10px; }
+}

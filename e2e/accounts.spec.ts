@@ -6,88 +6,16 @@
 //
 // These run in real time: the server allows one throw per 1.5 seconds, so a fake clock
 // would only make the game wait for it.
-import { expect, test, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { verifyCommitment } from '../src/game/commit';
 import type { Move } from '../src/game/types';
+import { fromConsole, needStack, newAccount, pickStarter, playLive, profile, session, signUp } from './accounts';
 import { press, startMatch, watch } from './helpers';
 import { OUTCOMES } from './outcomes';
 import { playOut, startSeeded } from './seeded';
-import { STACK, STACK_DOWN_REASON, STACK_REQUIRED, stackUp } from './stack';
+import { STACK } from './stack';
 
-/** Where the game keeps the session: supabase's default key for the project's host. */
-const SESSION_KEY = `sb-${new URL(STACK.url).hostname.split('.')[0]}-auth-token`;
 const PLAY_URL = `${STACK.url}/functions/v1/play`;
-
-/** Digits that never fold into letters, so a handle can't trip the word list. */
-const uniqueHandle = () => `E2e_${Array.from({ length: 8 }, () => '2689'[Math.floor(Math.random() * 4)]).join('')}`;
-const uniqueEmail = () => `e2e-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-
-type Account = { email: string; password: string; handle: string };
-const newAccount = (): Account => ({ email: uniqueEmail(), password: 'correct-horse-1', handle: uniqueHandle() });
-
-async function signUp(page: Page, info: TestInfo, account: Account) {
-  await page.goto('/');
-  await expect(page.getByRole('navigation', { name: 'Account' })).toContainText('Playing as a guest');
-  await press(page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Sign up' }), info);
-  await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
-  await page.getByLabel('Handle').fill(account.handle);
-  await press(page.locator('form').getByRole('button', { name: 'Create account' }), info);
-  await expect(page.getByRole('heading', { name: 'Pick your starter' })).toBeVisible();
-}
-
-async function pickStarter(page: Page, info: TestInfo, name: string) {
-  await press(page.getByRole('button', { name: new RegExp(name) }), info);
-  await press(page.getByRole('button', { name: `Start with ${name.split(' ')[0]}` }), info);
-  await expect(page.getByRole('heading', { name: 'Select' })).toBeVisible();
-}
-
-/** The signed-in player's id and session token, read the way the console could. */
-function session(page: Page): Promise<{ token: string; userId: string }> {
-  return page.evaluate((key) => {
-    const s = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { access_token: string; user: { id: string } } | null;
-    if (!s) throw new Error('not signed in');
-    return { token: s.access_token, userId: s.user.id };
-  }, SESSION_KEY);
-}
-
-/** A REST call from inside the page, with the page's own session: what the console can do. */
-function fromConsole(page: Page, path: string, init: { method?: string; body?: unknown; token?: string } = {}) {
-  return page.evaluate(
-    async ({ url, apikey, key, path, init }) => {
-      const s = JSON.parse(window.localStorage.getItem(key) ?? 'null') as { access_token: string } | null;
-      const token = init.token ?? s?.access_token ?? '';
-      const res = await fetch(`${url}${path}`, {
-        method: init.method ?? 'GET',
-        headers: { apikey, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      });
-      return { status: res.status, body: (await res.json().catch(() => null)) as unknown };
-    },
-    // The publishable key ships in the bundle, so the console has it too.
-    { url: STACK.url, apikey: STACK.publishableKey, key: SESSION_KEY, path, init },
-  );
-}
-
-type Now = { phase: string; over: boolean; canPick: boolean; failure: boolean };
-
-/** Play in real time, picking a throw whenever the throws open, until `done` says stop. */
-async function playLive(page: Page, info: TestInfo, done: (now: Now) => boolean = (now) => now.over): Promise<void> {
-  const buttons = page.getByRole('navigation', { name: 'Your throw' }).getByRole('button');
-  for (let i = 0; i < 600; i++) {
-    const now = await page.evaluate(() => ({
-      phase: document.querySelector('main.arena')?.getAttribute('data-phase') ?? '',
-      over: document.querySelector('main.result') !== null,
-      canPick: document.querySelector('.throw-btn')?.getAttribute('aria-disabled') === 'false',
-      failure: document.querySelector('.arena-failure') !== null,
-    }));
-    if (done(now)) return;
-    if (now.phase === 'finisher') await page.keyboard.press('Space');
-    else if (now.phase === 'picking' && now.canPick) await press(buttons.nth(i % 3), info).catch(() => {});
-    await page.waitForTimeout(200);
-  }
-  throw new Error('The match never got there');
-}
 
 /** Every answer the play function sends the page. */
 function recordPlay(page: Page) {
@@ -106,17 +34,10 @@ const healthLost = (page: Page) =>
     opponent: document.querySelectorAll('.hp--right .hp-seg[data-lost="true"]').length,
   }));
 
-let up: Promise<boolean> | null = null;
-
 test.describe('accounts', () => {
   test.describe.configure({ timeout: 180_000 });
 
-  test.beforeEach(async () => {
-    up ??= stackUp();
-    const running = await up;
-    if (!running && STACK_REQUIRED) throw new Error(STACK_DOWN_REASON);
-    test.skip(!running, STACK_DOWN_REASON);
-  });
+  test.beforeEach(() => needStack(test.skip));
 
   test('sign up, pick a starter, play a ranked match, and find it saved', async ({ page, baseURL }, info) => {
     const problems = await watch(page, baseURL!, [STACK.url]);
@@ -409,14 +330,6 @@ test.describe('guests', () => {
     expect(problems).toEqual([]);
   });
 });
-
-/** A separate browser profile, on this project's device: its own storage, its own session. */
-async function profile(browser: Browser, baseURL: string, info: TestInfo) {
-  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = info.project.use;
-  const context = await browser.newContext({ baseURL, viewport, userAgent, deviceScaleFactor, isMobile, hasTouch });
-  const page = await context.newPage();
-  return { context, page };
-}
 
 /** The sign-in link in the newest email to `email` in the stack's test mail server, if any. */
 async function magicLinkFor(email: string): Promise<string | null> {
