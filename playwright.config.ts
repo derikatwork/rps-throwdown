@@ -1,5 +1,7 @@
 // End-to-end checks: a full best-of-five in a real browser, on desktop and on a phone,
-// against the production build (so the Content Security Policy is in force).
+// against the production build (so the Content Security Policy is in force). The build
+// uses .env.e2e, which points accounts at the local Supabase stack (npx supabase start).
+// Guest tests need nothing running; the account tests need the stack.
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
@@ -18,7 +20,7 @@ export default defineConfig({
     { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `npm run build && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: `npm run build -- --mode e2e && npx vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: BASE_URL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

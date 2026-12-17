@@ -1,4 +1,4 @@
-import type { Move, Outcome } from './types';
+import type { Move, Outcome } from './types.ts';
 
 /** Each move mapped to the move it beats. */
 export const BEATS: Readonly<Record<Move, Move>> = Object.freeze({

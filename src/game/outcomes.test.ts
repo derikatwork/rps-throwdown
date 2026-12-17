@@ -1,6 +1,7 @@
 // The seeded matches e2e/finishers.spec.ts plays: replayed here against the real bot, in
-// the order the arena asks it (its thinking delay, then its move, once per exchange), so
-// a change to the bot or to newMatch that would change their scores fails here first.
+// the order the arena asks its authority (the thinking delay, then the move, once per
+// exchange), so a change to the bot or to newMatch that would change their scores fails
+// here first.
 import { describe, expect, it } from 'vitest';
 import { OUTCOMES, SEED } from '../../e2e/outcomes';
 import { newMatch } from '../App';
@@ -16,8 +17,9 @@ describe('the seeded e2e matches', () => {
     let rounds = startRounds();
     for (const mine of o.moves) {
       expect(state.status).toBe('playing');
-      m.bot.thinkingDelayMs?.();
-      const theirs = await m.bot.chooseMove(state.history);
+      m.authority.thinkingDelayMs();
+      await m.authority.open(state.history);
+      const { opponent: theirs } = await m.authority.play(state.history.length + 1, mine, false);
       state = playExchange(state, mine, theirs);
       // The arena's round machine on the same throws.
       rounds = step(step(step(step(step(rounds, { type: 'begin' }), { type: 'pick', move: mine }), { type: 'opponentReady' }), { type: 'throw', opponent: theirs }), { type: 'revealed' });
@@ -33,6 +35,6 @@ describe('the seeded e2e matches', () => {
     const a = newMatch(1, 'rei', undefined, SEED);
     const b = newMatch(2, 'rei', undefined, SEED);
     expect([a.opponent.fighter.id, a.opponentHandle]).toEqual([b.opponent.fighter.id, b.opponentHandle]);
-    expect(a.rng()).toBe(b.rng());
+    expect(Array.from({ length: 8 }, () => a.authority.autoMove())).toEqual(Array.from({ length: 8 }, () => b.authority.autoMove()));
   });
 });

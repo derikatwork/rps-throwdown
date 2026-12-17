@@ -174,3 +174,110 @@
   .logo .l1 { font-size: 40px; }
   .logo .l2 { font-size: 56px; }
 }
+
+/* ---------------------------------------------------------------- accounts */
+.btn--small { min-height: var(--touch); padding: 0.6em 1em; font-size: 10px; }
+@media (min-width: 700px) and (min-height: 520px) {
+  .btn--small { font-size: 12px; }
+}
+/* aria-pressed: the chosen tab or card. */
+.btn--ghost[aria-pressed='true'] { color: var(--ink); background: var(--signal); }
+
+/* The account line across the top of the title screen, above the centred title. */
+.title { position: relative; padding-top: max(76px, env(safe-area-inset-top)); }
+.title-bar {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  font-size: 10px;
+  line-height: 1.6;
+  color: var(--bone-dim);
+}
+.title-bar-who { margin-right: auto; text-align: left; }
+.title-bar-who b { color: var(--signal); font-weight: 400; }
+.title-notice, .title-resume-note, .select-note, .waiting-note { max-width: 44ch; font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
+.title-notice { color: var(--signal); }
+.title-resume { display: grid; justify-items: center; gap: 10px; }
+
+/* Sign in and sign up. */
+.login-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.login-form {
+  display: grid;
+  gap: 16px;
+  width: min(100% - var(--px) * 2, 420px);
+  padding: 18px;
+  background: var(--ink-2);
+}
+.field { display: grid; gap: 8px; font-size: 10px; text-transform: uppercase; color: var(--bone-dim); }
+.field input {
+  font: inherit;
+  font-size: 12px;
+  text-transform: none;
+  min-height: var(--touch);
+  padding: 0 10px;
+  color: var(--bone);
+  background: var(--ink);
+  border: var(--px) solid var(--bone-dim);
+  border-radius: 0;
+}
+.field input:focus-visible { outline: var(--px) solid var(--cool); outline-offset: var(--px); }
+.field input[aria-invalid='true'] { border-color: var(--danger); }
+.field-hint { font-size: 8px; line-height: 1.7; text-transform: none; color: var(--bone-dim); }
+.login-note { max-width: 44ch; min-height: 1em; font-size: 10px; line-height: 1.8; text-align: center; color: var(--signal); }
+.login-note--error { color: var(--danger); }
+.login-note:empty { display: none; }
+
+/* The starter pick: three fighters full-size on their home stages. */
+.starter-note { max-width: 52ch; font-size: 10px; line-height: 1.9; color: var(--bone-dim); }
+.starter-note b { color: var(--signal); font-weight: 400; }
+.starter-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+}
+@media (min-width: 760px) {
+  .starter-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.starter-grid > li { display: grid; }
+.starter-card {
+  width: calc(100% - var(--px) * 2);
+  display: grid;
+  grid-template-rows: auto 1fr;
+  text-align: left;
+  background: var(--ink-2);
+  border: var(--px) solid var(--ink-3);
+  box-shadow: var(--drop);
+  overflow: hidden;
+  cursor: pointer;
+}
+.starter-card-stage { aspect-ratio: 4 / 3; }
+.starter-card[aria-pressed='true'] { border-color: var(--signal); outline: var(--px) solid var(--signal); }
+.starter-card:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
+.starter-card[disabled] { cursor: default; }
+@media (hover: hover) {
+  .starter-card:not([disabled]):hover { border-color: var(--signal); }
+}
+.starter-actions { display: grid; justify-items: center; gap: 10px; }
+.starter-confirm { min-height: 1.8em; font-size: 10px; line-height: 1.8; color: var(--signal); }
+
+/* A locked fighter on select: a silhouette on their stage, name hidden, not a button. */
+.fighter-card--locked { cursor: default; border-style: dashed; }
+.fighter-card--locked .fighter-card-text b { color: var(--bone-dim); }
+
+/* Result: whether the match counted, what it unlocked, and the guest's sign-up nudge. */
+.result-save { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
+.result-unlocked { font-size: 12px; line-height: 1.8; color: var(--signal); }
+.result-prompt { display: grid; gap: 14px; max-width: 520px; padding: 16px; font-size: 10px; line-height: 1.9; text-align: center; background: var(--ink-2); }
+
+/* Waiting on the account or the server. */
+.waiting { justify-content: center; }
+.waiting-message { max-width: 44ch; font-size: 12px; line-height: 1.8; text-align: center; }

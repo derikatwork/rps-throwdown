@@ -1,6 +1,6 @@
-import { resolve } from './resolve';
-import { pickOne } from './rng';
-import { MOVES, type Exchange, type Move, type Rng } from './types';
+import { resolve } from './resolve.ts';
+import { pickOne } from './rng.ts';
+import { MOVES, type Exchange, type Move, type Rng } from './types.ts';
 
 /** Best of five: first to take three segments off the other side wins. */
 export const ROUNDS_TO_WIN = 3;

@@ -1,6 +1,6 @@
 // The typed record every fighter exports, so game code never hardcodes a fighter.
 // Pure data: the drawings live in src/fighters, next to each record.
-import type { PersonalityStyle } from './bots';
+import type { PersonalityStyle } from './bots.ts';
 
 export type SpecialKind = 'shockwave' | 'burst' | 'arc' | 'rapid' | 'slam' | 'ground' | 'lunge';
 

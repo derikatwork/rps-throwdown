@@ -1,5 +1,6 @@
 # Typecheck, test and build every pull request and every push to main (review Q2),
-# then play full matches in Chromium on desktop and phone sizes (milestone 3).
+# then play full matches in Chromium on desktop and phone sizes (milestone 3), and test
+# the database and accounts against a local Supabase stack (milestone 7).
 name: CI
 
 on:
@@ -31,16 +32,12 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # The local Supabase stack runs on the runner. The database tests talk to it
+  # directly; the end-to-end tests run in Playwright's image on the runner's network, so
+  # the game reaches the stack at 127.0.0.1 as it does on a laptop.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # Playwright's own image already has Chromium and the libraries it needs, so this
-    # job never runs apt. (`playwright install --with-deps` failed once because an apt
-    # repository on the runner image returned 403.) Keep the tag in step with
-    # @playwright/test in package.json: src/ci.test.ts checks that they match.
-    container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
-      options: --user 1001
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,4 +47,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run e2e
+      # Without the services the game doesn't use (config.jsonc turns off the rest).
+      - run: npx supabase start -x imgproxy,postgres-meta,studio,logflare,vector,supavisor
+      - run: npm run test:db
+      # Playwright's own image already has Chromium and the libraries it needs, so this
+      # job never runs apt. (`playwright install --with-deps` failed once because an apt
+      # repository on the runner image returned 403.) Keep the tag in step with
+      # @playwright/test in package.json: src/ci.test.ts checks that they match. It reuses
+      # the node_modules installed above.
+      - name: End-to-end tests
+        run: >-
+          docker run --rm --network host --ipc host --user 1001 -e CI
+          -v "$PWD:/work" -w /work
+          mcr.microsoft.com/playwright:v1.63.0-noble
+          npm run e2e
+      - if: always()
+        run: npx supabase stop --no-backup

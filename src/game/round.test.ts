@@ -47,6 +47,31 @@ describe('round flow', () => {
     expect(s.last).toMatchObject({ player: 'grapple', opponent: 'guard', outcome: 'win', playerAuto: true });
   });
 
+  it('waits for a late answer after the pump, then throws (ranked matches)', () => {
+    const pumping = run(startRounds(), { type: 'begin' }, { type: 'pick', move: 'strike' }, { type: 'opponentReady' });
+    const waiting = step(pumping, { type: 'stall' });
+    expect(waiting.phase).toBe('awaiting');
+    expect(shownMoves(waiting)).toEqual({ player: null, opponent: null });
+    expect(canPick(waiting)).toBe(false);
+    expect(step(waiting, { type: 'stall' })).toBe(waiting);
+    expect(step(waiting, { type: 'pick', move: 'guard' })).toBe(waiting);
+    const thrown = step(waiting, { type: 'throw', opponent: 'grapple' });
+    expect(thrown).toMatchObject({ phase: 'reveal', throws: 1, last: { player: 'strike', opponent: 'grapple', outcome: 'win' } });
+  });
+
+  it('only stalls while pumping', () => {
+    const begun = step(startRounds(), { type: 'begin' });
+    expect(step(startRounds(), { type: 'stall' }).phase).toBe('intro');
+    expect(step(begun, { type: 'stall' })).toBe(begun);
+  });
+
+  it('picks up a match part-way, counting the throws already made', () => {
+    const played = exchange(exchange(startRounds(), 'guard', 'guard'), 'strike', 'grapple');
+    const resumed = startRounds(played.match);
+    expect(resumed).toMatchObject({ phase: 'intro', throws: 2, pick: null });
+    expect(resumed.match.history).toHaveLength(2);
+  });
+
   it('resolves each exchange exactly once', () => {
     const pumping = run(startRounds(), { type: 'begin' }, { type: 'pick', move: 'strike' }, { type: 'opponentReady' });
     const thrown = step(pumping, { type: 'throw', opponent: 'grapple' });

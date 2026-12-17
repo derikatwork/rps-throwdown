@@ -2,10 +2,10 @@
 // dispatches events; this module decides what each event may do, so the races the
 // prototype had (input before the round starts, resolving a round twice) can't happen.
 //
-//   intro ──begin──▶ picking ──(player picked + opponent ready)──▶ pumping
-//     ▲                                                              │ throw
-//     │ tie                                                          ▼
-//     ├──────────────────────────── revealed ◀──────────────────── reveal
+//   intro ──begin──▶ picking ──(player picked + opponent ready)──▶ pumping ──stall──▶ awaiting
+//     ▲                                                              │ throw               │ throw
+//     │ tie                                                          ▼                     │
+//     ├──────────────────────────── revealed ◀──────────────────── reveal ◀────────────────┘
 //     │                                │ win or loss
 //     └────────── impactDone ◀──── impact ──impactDone (match over)──▶ over
 //                                      │
@@ -13,10 +13,13 @@
 //
 // A perfect win (3–0, the player's bar still full) ends in the finisher instead of the
 // plain match-over beat; nothing else ever reaches it (SPEC, Finishers).
-import { createMatch, isPerfect, playExchange, type MatchState } from './engine';
-import type { Exchange, Move } from './types';
+//
+// Awaiting: the pumps have finished but whoever runs the rounds hasn't answered yet (a
+// slow server). The fighters hold until the opponent's move arrives.
+import { createMatch, isPerfect, playExchange, type MatchState } from './engine.ts';
+import type { Exchange, Move } from './types.ts';
 
-export type Phase = 'intro' | 'picking' | 'pumping' | 'reveal' | 'impact' | 'over' | 'finisher';
+export type Phase = 'intro' | 'picking' | 'pumping' | 'awaiting' | 'reveal' | 'impact' | 'over' | 'finisher';
 
 export type RoundState = Readonly<{
   match: MatchState;
@@ -41,12 +44,14 @@ export type RoundEvent =
   | { type: 'pick'; move: Move }
   | { type: 'timeout'; move: Move }
   | { type: 'opponentReady' }
+  | { type: 'stall' }
   | { type: 'throw'; opponent: Move }
   | { type: 'revealed' }
   | { type: 'impactDone' };
 
+/** A fresh match, or one picked up part-way (a reloaded ranked match), from its intro. */
 export function startRounds(match: MatchState = createMatch()): RoundState {
-  return Object.freeze({ match, phase: 'intro', pick: null, auto: false, opponentReady: false, last: null, throws: 0 });
+  return Object.freeze({ match, phase: 'intro', pick: null, auto: false, opponentReady: false, last: null, throws: match.history.length });
 }
 
 /** Both sides are locked in: start pumping. */
@@ -73,8 +78,12 @@ export function step(state: RoundState, event: RoundEvent): RoundState {
       if (state.phase !== 'picking' || state.opponentReady) return state;
       return lockedIn(Object.freeze({ ...state, opponentReady: true }));
 
+    case 'stall':
+      if (state.phase !== 'pumping') return state;
+      return Object.freeze({ ...state, phase: 'awaiting' });
+
     case 'throw': {
-      if (state.phase !== 'pumping' || state.pick === null) return state;
+      if ((state.phase !== 'pumping' && state.phase !== 'awaiting') || state.pick === null) return state;
       const match = playExchange(state.match, state.pick, event.opponent, { playerAuto: state.auto });
       const last = match.history[match.history.length - 1] ?? null;
       return Object.freeze({ ...state, match, phase: 'reveal', last, throws: state.throws + 1 });

@@ -1,9 +1,9 @@
 // CPU opponent: a randomness floor, a pattern model and a per-fighter personality
 // bias, all in one pure function. No React, no DOM; deterministic for a given seed.
-import type { SyncOpponent } from './engine';
-import { counterTo } from './resolve';
-import { pickOne, randomInt } from './rng';
-import { MOVES, type Exchange, type Move, type Rng } from './types';
+import type { SyncOpponent } from './engine.ts';
+import { counterTo } from './resolve.ts';
+import { pickOne, randomInt } from './rng.ts';
+import { MOVES, type Exchange, type Move, type Rng } from './types.ts';
 
 /* ------------------------------------------------------------------ tiers */
 

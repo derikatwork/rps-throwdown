@@ -2,6 +2,7 @@
 // render of the screen itself. The timing is checked end to end in e2e/.
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { LocalAuthority } from '../game/authority';
 import { createMatch } from '../game/engine';
 import { startRounds, step, type RoundEvent, type RoundState } from '../game/round';
 import type { Move } from '../game/types';
@@ -168,8 +169,7 @@ describe('<Arena>', () => {
       player={entryById('rei')}
       opponent={entryById('nok')}
       opponentHandle={HANDLE}
-      bot={{ chooseMove: () => 'guard' }}
-      rng={() => 0.5}
+      authority={new LocalAuthority({ chooseMove: () => 'guard' }, () => 0.5)}
       onFinish={() => {}}
     />,
   );

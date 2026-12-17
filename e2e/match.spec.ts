@@ -220,22 +220,44 @@ test.describe('a best-of-five', () => {
   });
 });
 
-// Milestone 4: the whole roster is on the select screen, and a new fighter fights on
-// their own home stage.
+// Milestone 4: the whole roster is on the select screen, each fighter on their own home
+// stage. Milestone 7: a guest plays the three starters; the other five are earned on an
+// account, so a guest sees them as black silhouettes, names hidden.
 test.describe('the roster', () => {
-  const NAMES = ['Rei Tamura', 'Nok Chaiyo', 'Ji-woo Han', 'Ana Beatriz Vilar', 'Mei Lin Fok', 'Dmitri Volkov', 'Ozeki Tetsuya', 'Ravi Menon'];
+  const STARTERS = ['Rei Tamura', 'Nok Chaiyo', 'Ji-woo Han'];
+  const EARNED = ['Ana Beatriz Vilar', 'Mei Lin Fok', 'Dmitri Volkov', 'Ozeki Tetsuya', 'Ravi Menon'];
+  const STAGES: Record<string, string> = {
+    rei: 'hall-of-the-shrine',
+    nok: 'rooftop-stadium',
+    jiwoo: 'neon-district',
+    ana: 'beach-at-sundown',
+    meilin: 'harbour-loft',
+    dmitri: 'tatami-hall',
+    tetsuya: 'the-dohyo',
+    ravi: 'backwater-temple',
+  };
 
-  test('offers all eight fighters, and plays as one of the new six on their home stage', async ({ page, baseURL }, info) => {
+  test('shows all eight, lets a guest play the starters, and plays one on their home stage', async ({ page, baseURL }, info) => {
     const problems = await watch(page, baseURL!);
     await page.clock.install();
     await page.goto('/');
     await press(page.getByRole('button', { name: 'Play' }), info);
-    await expect(page.locator('.fighter-card')).toHaveCount(NAMES.length);
-    for (const name of NAMES) await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+    await expect(page.locator('.fighter-card')).toHaveCount(8);
+    for (const [id, stage] of Object.entries(STAGES)) {
+      await expect(page.locator(`.fighter-card[data-fighter="${id}"] .px-stage`)).toHaveAttribute('data-stage', stage);
+    }
+    for (const name of STARTERS) await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
+    await expect(page.locator('.fighter-card--locked')).toHaveCount(EARNED.length);
+    await expect(page.locator('.fighter-card--locked').first()).toContainText('Sign up to earn');
+    for (const name of EARNED) {
+      await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
+      await expect(page.getByText(name)).toHaveCount(0);
+    }
 
-    await press(page.getByRole('button', { name: /Ravi Menon/ }), info);
+    await press(page.getByRole('button', { name: /Ji-woo Han/ }), info);
     await expect(page.locator('main.arena')).toBeVisible();
-    await expect(page.locator('.px-stage[data-stage="backwater-temple"]')).toHaveCount(1);
+    await expect(page.locator('.hud-mode')).toHaveText('Unranked');
+    await expect(page.locator('.px-stage[data-stage="neon-district"]')).toHaveCount(1);
     const played = await playMatch(page, info, 'pointer', true);
     await expectFinished(page, played);
     expect(problems).toEqual([]);
