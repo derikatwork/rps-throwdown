@@ -12,3 +12,84 @@
   forced-color-adjust: none;
 }
 .fx-frame { visibility: hidden; }
+
+/* ------------------------------------------------------------- finishers */
+/* The finisher's time freeze (src/fx/finishers.tsx): the fighters stop breathing, on
+   their first frame. The stage's own layers stop with .stage--paused (pixel.css). */
+.fx-frozen .pfig-body,
+.fx-frozen .pfig-arms { animation: none; }
+
+/* The finisher's pixels, inside the camera so they move with it. */
+.fx-finisher-reel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+
+/* Everything else is screen space, over the whole frame. */
+.fx-finisher {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+/* A banded vignette, in hard steps like a palette ramp rather than a smooth fade. */
+.fx-finisher-vignette {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(closest-side, transparent 64%, rgb(0 0 0 / 0.3) 64% 76%, rgb(0 0 0 / 0.55) 76% 88%, rgb(0 0 0 / 0.8) 88%);
+}
+.fx-finisher-perfect,
+.fx-finisher-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  line-height: 1;
+  visibility: hidden;
+}
+.fx-finisher-perfect {
+  top: 18%;
+  font-size: clamp(24px, 8.5cqw, 96px);
+  color: var(--signal);
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-shade), calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--black);
+}
+.fx-finisher-name {
+  top: 12%;
+  padding: 0 4%;
+  font-size: clamp(16px, 5.5cqw, 48px);
+  line-height: 1.25;
+  color: var(--bone);
+  text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
+}
+.fx-finisher-letter { visibility: hidden; }
+.fx-finisher-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+}
+.fx-finisher-skip {
+  position: absolute;
+  right: calc(var(--px) * 4);
+  bottom: calc(var(--px) * 4);
+  padding: 6px 10px;
+  font-family: var(--font-hud);
+  font-size: 8px;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: rgb(0 0 0 / 0.6);
+  border: var(--px) solid var(--bone-dim);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.fx-finisher-skip:focus-visible { outline: var(--px) solid var(--signal); outline-offset: var(--px); }

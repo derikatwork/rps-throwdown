@@ -19,7 +19,8 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
   const won = result.result === 'win';
   const winner = won ? player : opponent;
   return (
-    <main className="screen result" data-result={result.result}>
+    // After a perfect win the screen fades in from the finisher, the badge beside the score.
+    <main className="screen result" data-result={result.result} {...(result.perfect ? { 'data-perfect': 'true' } : {})}>
       <header className="screen-head">
         <p className="eyebrow">
           {player.fighter.name} vs {opponent.fighter.name} (CPU · {opponentHandle})
@@ -27,13 +28,15 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
         <h1 className="screen-title result-title" ref={heading} tabIndex={-1}>
           {won ? 'Victory' : 'Defeat'}
         </h1>
-        {/* Rounds won and lost: the prototype showed remaining health here by mistake. */}
-        <p className="result-score" aria-label={`Rounds: you ${result.roundsWon}, ${opponentHandle} ${result.roundsLost}`}>
-          {result.roundsWon}
-          <span>–</span>
-          {result.roundsLost}
-        </p>
-        {result.perfect ? <p className="result-perfect">Perfect</p> : null}
+        <div className="result-scoreline">
+          {/* Rounds won and lost: the prototype showed remaining health here by mistake. */}
+          <p className="result-score" aria-label={`Rounds: you ${result.roundsWon}, ${opponentHandle} ${result.roundsLost}`}>
+            {result.roundsWon}
+            <span>–</span>
+            {result.roundsLost}
+          </p>
+          {result.perfect ? <p className="result-perfect">Perfect</p> : null}
+        </div>
       </header>
       <StageBox entry={winner} className="result-stage">
         <PixelFighter entry={winner} state="win" label={`${winner.fighter.name} wins`} />

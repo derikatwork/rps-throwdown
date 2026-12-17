@@ -4,6 +4,7 @@
 // the special's flight and measures where it is drawn against the two fighters' boxes.
 // e2e/match.spec.ts checks the arena fires the right one at the right side in real matches.
 import { expect, test, type Page } from '@playwright/test';
+import { recordAnimations } from './helpers';
 
 const FIGHTERS = [
   ['rei', 'Rei'],
@@ -18,20 +19,6 @@ const FIGHTERS = [
 
 /** SPECIAL_TIMING.contact in src/fx/specials.tsx. */
 const CONTACT = 320;
-
-/** Record every Web Animation the page starts, so the test can hold one at a moment. */
-async function recordAnimations(page: Page) {
-  await page.addInitScript(() => {
-    const w = window as unknown as { __anims: Animation[] };
-    w.__anims = [];
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (this: Element, ...args: Parameters<Element['animate']>) {
-      const a = animate.apply(this, args);
-      w.__anims.push(a);
-      return a;
-    };
-  });
-}
 
 type Span = { x0: number; x1: number };
 type Moment = { fx: Span | null; winner: Span; loser: Span; k: number };
@@ -89,7 +76,7 @@ test.describe('the specials', () => {
         await page.evaluate(() => {
           (window as unknown as { __anims: Animation[] }).__anims = [];
         });
-        await page.getByRole('button', { name: new RegExp(`from the ${from}$`) }).click();
+        await page.getByRole('group', { name: 'Special' }).getByRole('button', { name: new RegExp(`from the ${from}$`) }).click();
 
         const fx = page.locator('.fx-special');
         await expect(fx).toHaveCount(1);
@@ -140,7 +127,7 @@ test.describe('the specials', () => {
     await recordAnimations(page);
     await page.goto('/#lab');
     await pick(page, 'Left', 'Dmitri');
-    await page.getByRole('button', { name: /from the left$/ }).click();
+    await page.getByRole('group', { name: 'Special' }).getByRole('button', { name: /from the left$/ }).click();
     const fx = page.locator('.fx-special');
     await expect(fx).toHaveAttribute('data-still', 'true');
     await expect(fx.locator('.fx-frame')).toHaveCount(1);

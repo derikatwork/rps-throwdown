@@ -8,10 +8,15 @@
 //     ├──────────────────────────── revealed ◀──────────────────── reveal
 //     │                                │ win or loss
 //     └────────── impactDone ◀──── impact ──impactDone (match over)──▶ over
-import { createMatch, playExchange, type MatchState } from './engine';
+//                                      │
+//                                      └──impactDone (a perfect win)──▶ finisher
+//
+// A perfect win (3–0, the player's bar still full) ends in the finisher instead of the
+// plain match-over beat; nothing else ever reaches it (SPEC, Finishers).
+import { createMatch, isPerfect, playExchange, type MatchState } from './engine';
 import type { Exchange, Move } from './types';
 
-export type Phase = 'intro' | 'picking' | 'pumping' | 'reveal' | 'impact' | 'over';
+export type Phase = 'intro' | 'picking' | 'pumping' | 'reveal' | 'impact' | 'over' | 'finisher';
 
 export type RoundState = Readonly<{
   match: MatchState;
@@ -81,7 +86,7 @@ export function step(state: RoundState, event: RoundEvent): RoundState {
 
     case 'impactDone':
       if (state.phase !== 'impact') return state;
-      return Object.freeze({ ...state, phase: state.match.status === 'playing' ? 'intro' : 'over' });
+      return Object.freeze({ ...state, phase: state.match.status === 'playing' ? 'intro' : isPerfect(state.match) ? 'finisher' : 'over' });
   }
 }
 
@@ -92,7 +97,8 @@ export function canPick(state: RoundState): boolean {
 
 /**
  * The moves the screen may show. Each is null (a closed fist) until the throw, so
- * neither pick can be read from the page early (review R4).
+ * neither pick can be read from the page early (review R4). The finisher shows none:
+ * the winner makes their finisher's own fists.
  */
 export function shownMoves(state: RoundState): { player: Move | null; opponent: Move | null } {
   const revealed = (state.phase === 'reveal' || state.phase === 'impact' || state.phase === 'over') && state.last;

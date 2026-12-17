@@ -2,13 +2,15 @@
 // The pure state machine in game/round.ts decides what may happen; this screen owns
 // the clock. Every timer belongs to the phase that started it and is cleared when the
 // phase changes or the screen unmounts, so no stale timer can fire into a later phase.
-// On a decisive round the winner's special (src/fx/specials.tsx) plays over the impact.
+// On a decisive round the winner's special (src/fx/specials.tsx) plays over the impact,
+// and a perfect win ends in the player's finisher (src/fx/finishers.tsx).
 import { useEffect, useId, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { MAX_HEALTH, PICK_SECONDS, autoMove, matchResult, roundsLost, roundsWon, type MatchResult, type Opponent } from '../game/engine';
 import type { Fighter } from '../game/fighter';
 import { canPick, shownMoves, startRounds, step, type RoundState } from '../game/round';
 import { MOVES, MOVE_NAME, type Move, type Rng } from '../game/types';
 import { PUMP_TOTAL_MS, RIG, poseForMove, type ArmState, type RosterEntry } from '../fighters/rig';
+import { FINISHER_TIMING, Finisher } from '../fx/finishers';
 import { SPECIAL_TIMING, SpecialFx } from '../fx/specials';
 import { HandIcon, PixelFighter, STAGE_PX, StageLayer } from '../pixel/PixelArt';
 import { seamPaths } from '../pixel/seam';
@@ -65,6 +67,14 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
   const clipId = `seam${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const latest = useRef({ bot, rng, onFinish, state });
   latest.current = { bot, rng, onFinish, state };
+  // The match result goes out once, whichever ends the match first: the over beat's
+  // timer, the finisher, a skip, or the finisher's fallback timer.
+  const finished = useRef(false);
+  const finishMatch = useRef(() => {
+    if (finished.current) return;
+    finished.current = true;
+    latest.current.onFinish(matchResult(latest.current.state.match));
+  }).current;
 
   // Phase clock: one timer set per phase.
   useEffect(() => {
@@ -93,11 +103,15 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
         at(ARENA_TIMING.impact, () => dispatch({ type: 'impactDone' }));
         break;
       case 'over':
-        at(ARENA_TIMING.over, () => latest.current.onFinish(matchResult(latest.current.state.match)));
+        at(ARENA_TIMING.over, finishMatch);
+        break;
+      case 'finisher':
+        // The finisher ends the match itself; this only stands in if it never could.
+        at(FINISHER_TIMING.end + 3000, finishMatch);
         break;
     }
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [state.phase, state.throws]);
+  }, [state.phase, state.throws, finishMatch]);
 
   // The opponent decides from completed exchanges only, as the picking phase opens,
   // then "thinks" for its delay before locking in.
@@ -149,7 +163,7 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const view = arenaView(state, beat, opponentHandle, { player: player.fighter.special.label, opponent: opponent.fighter.special.label });
+  const view = arenaView(state, beat, opponentHandle, { player: player.fighter.special.label, opponent: opponent.fighter.special.label }, player.fighter.finisher.label);
   const boxes = { player: playerBox, opponent: opponentBox };
   const playerStage = stageById(player.fighter.stageId);
   const opponentStage = stageById(opponent.fighter.stageId);
@@ -187,62 +201,75 @@ export function Arena({ player, opponent, opponentHandle, bot, rng, onFinish }: 
 
       <section className="arena-stage" aria-label={`${playerStage.name} meets ${opponentStage.name}`}>
         <div className="arena-frame">
-          {/* Both stages and the seam in one 320×180 pixel space, so they share a pixel grid. */}
-          <svg
-            className="arena-world"
-            viewBox={`0 0 ${STAGE_PX.w} ${STAGE_PX.h}`}
-            preserveAspectRatio="xMidYMid slice"
-            shapeRendering="crispEdges"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <defs>
-              <clipPath id={`${clipId}-l`}>
-                <path d={SEAM_PATHS.left} />
-              </clipPath>
-              <clipPath id={`${clipId}-r`}>
-                <path d={SEAM_PATHS.right} />
-              </clipPath>
-            </defs>
-            <StageLayer stageId={playerStage.id} clipPath={`url(#${clipId}-l)`} />
-            <StageLayer stageId={opponentStage.id} clipPath={`url(#${clipId}-r)`} />
-            <g key={state.throws} className={state.phase === 'reveal' ? 'arena-seam seam-flash' : 'arena-seam'}>
-              <path className="seam-line" d={SEAM_PATHS.line} />
-              <path className="seam-glow" d={SEAM_PATHS.flash} />
-            </g>
-          </svg>
+          {/* The camera: everything a finisher pushes in on. Unmoved until then. */}
+          <div className="arena-camera" data-finisher-camera="">
+            {/* Both stages and the seam in one 320×180 pixel space, so they share a pixel grid. */}
+            <svg
+              className="arena-world"
+              data-finisher-stage=""
+              viewBox={`0 0 ${STAGE_PX.w} ${STAGE_PX.h}`}
+              preserveAspectRatio="xMidYMid slice"
+              shapeRendering="crispEdges"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <defs>
+                <clipPath id={`${clipId}-l`}>
+                  <path d={SEAM_PATHS.left} />
+                </clipPath>
+                <clipPath id={`${clipId}-r`}>
+                  <path d={SEAM_PATHS.right} />
+                </clipPath>
+              </defs>
+              <StageLayer stageId={playerStage.id} clipPath={`url(#${clipId}-l)`} />
+              <StageLayer stageId={opponentStage.id} clipPath={`url(#${clipId}-r)`} />
+              <g key={state.throws} className={state.phase === 'reveal' ? 'arena-seam seam-flash' : 'arena-seam'}>
+                <path className="seam-line" d={SEAM_PATHS.line} />
+                <path className="seam-glow" d={SEAM_PATHS.flash} />
+              </g>
+            </svg>
 
-          {(['player', 'opponent'] as const).map((side) => {
-            const entry = side === 'player' ? player : opponent;
-            const move = view.shown[side];
-            return (
-              <div key={side} ref={boxes[side]} className={`arena-fighter arena-fighter--${side}${view.hit === side ? ' arena-fighter--hit' : ''}`}>
-                <PixelFighter
-                  entry={entry}
-                  side={side === 'player' ? 'left' : 'right'}
-                  pose={move ? poseForMove(move) : 'fist'}
-                  state={view.arm[side]}
-                />
-                {move && (
-                  <p className="arena-pick" data-side={side}>
-                    {MOVE_NAME[move]}
-                    {side === 'player' && state.last?.playerAuto ? <small>auto</small> : null}
-                  </p>
-                )}
-              </div>
-            );
-          })}
+            {(['player', 'opponent'] as const).map((side) => {
+              const entry = side === 'player' ? player : opponent;
+              const move = view.shown[side];
+              return (
+                <div key={side} ref={boxes[side]} className={`arena-fighter arena-fighter--${side}${view.hit === side ? ' arena-fighter--hit' : ''}`}>
+                  <PixelFighter
+                    entry={entry}
+                    side={side === 'player' ? 'left' : 'right'}
+                    pose={move ? poseForMove(move) : 'fist'}
+                    state={view.arm[side]}
+                  />
+                  {move && (
+                    <p className="arena-pick" data-side={side}>
+                      {MOVE_NAME[move]}
+                      {side === 'player' && state.last?.playerAuto ? <small>auto</small> : null}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
 
-          {/* The winner's special, from the impact until its last frame. */}
-          {state.phase === 'impact' && view.winner && specialDone !== state.throws ? (
-            <SpecialFx
-              key={state.throws}
-              winnerId={(view.winner === 'player' ? player : opponent).fighter.id}
-              loserId={(view.winner === 'player' ? opponent : player).fighter.id}
-              from={view.winner === 'player' ? 'left' : 'right'}
-              winnerRef={boxes[view.winner]}
-              loserRef={boxes[view.winner === 'player' ? 'opponent' : 'player']}
-              onDone={() => setSpecialDone(state.throws)}
+            {/* The winner's special, from the impact until its last frame. */}
+            {state.phase === 'impact' && view.winner && specialDone !== state.throws ? (
+              <SpecialFx
+                key={state.throws}
+                winnerId={(view.winner === 'player' ? player : opponent).fighter.id}
+                loserId={(view.winner === 'player' ? opponent : player).fighter.id}
+                from={view.winner === 'player' ? 'left' : 'right'}
+                winnerRef={boxes[view.winner]}
+                loserRef={boxes[view.winner === 'player' ? 'opponent' : 'player']}
+                onDone={() => setSpecialDone(state.throws)}
+              />
+            ) : null}
+          </div>
+
+          {/* A perfect win: the player's finisher, then the result screen. */}
+          {state.phase === 'finisher' ? (
+            <Finisher
+              winner={{ id: player.fighter.id, box: playerBox }}
+              loser={{ id: opponent.fighter.id, box: opponentBox }}
+              onComplete={finishMatch}
             />
           ) : null}
 
@@ -339,19 +366,22 @@ export type ArenaView = Readonly<{
  * Everything the arena draws, from the round state alone. Pure, so it can be tested.
  * `beat` counts the pumps while pumping, and during the impact: 0 while the special
  * flies, 1 once it has landed, 2 once the winner raises an arm. `specials` names each
- * side's special for the callout and the status line.
+ * side's special for the callout and the status line, and `finisher` the player's
+ * finisher, for the status line while it plays.
  */
-export function arenaView(state: RoundState, beat: number, handle: string, specials?: Readonly<Record<Side, string>>): ArenaView {
+export function arenaView(state: RoundState, beat: number, handle: string, specials?: Readonly<Record<Side, string>>, finisher?: string): ArenaView {
   const { phase, match, last, pick } = state;
   const shown = shownMoves(state);
   const decisive = last !== null && last.outcome !== 'tie';
-  const decided = decisive && (phase === 'impact' || phase === 'over');
+  const decided = decisive && (phase === 'impact' || phase === 'over' || phase === 'finisher');
   const winner: Side | null = decided ? (last.outcome === 'win' ? 'player' : 'opponent') : null;
   // The special is in the air until beat 1: the throw is still out on both sides.
   const flying = phase === 'impact' && beat < 1;
   const armFor = (side: Side): ArmState => {
     if (phase === 'pumping') return 'pump';
     if (phase === 'reveal') return 'throw';
+    // The finisher moves the winner's arm itself, from rest.
+    if (phase === 'finisher') return 'rest';
     if (winner && phase === 'impact') return winner === side ? (beat >= 2 ? 'win' : 'throw') : flying ? 'throw' : 'rest';
     if (winner) return winner === side ? 'win' : 'rest';
     return 'rest';
@@ -372,7 +402,7 @@ export function arenaView(state: RoundState, beat: number, handle: string, speci
   const score = `${won}–${lost}`;
   // Final when both are down to one, or, while a throw shows, when it took one of them to none.
   const finalRound = showingThrow ? match.playerHealth + match.opponentHealth === 1 : match.playerHealth === 1 && match.opponentHealth === 1;
-  const roundLabel = phase === 'over' ? 'Match over' : finalRound ? 'Final round' : `Round ${round}`;
+  const roundLabel = phase === 'over' || phase === 'finisher' ? 'Match over' : finalRound ? 'Final round' : `Round ${round}`;
   const autoNote = state.auto && pick ? `Time's up: the engine threw ${MOVE_NAME[pick]} for you.` : '';
 
   let callout = '';
@@ -409,18 +439,23 @@ export function arenaView(state: RoundState, beat: number, handle: string, speci
       break;
     }
     case 'over': {
+      // A perfect win never gets here: it goes to the finisher.
       const won = match.status === 'won';
-      callout = won ? (match.playerHealth === MAX_HEALTH ? 'Perfect' : 'You win') : 'You lose';
+      callout = won ? 'You win' : 'You lose';
       status = `You ${won ? 'win' : 'lose'} the match ${score}.`;
       break;
     }
+    case 'finisher':
+      // The finisher shows PERFECT and its name itself.
+      status = `Perfect! ${finisher ? `${finisher}. ` : ''}You win the match ${score}. Press any key or tap to skip.`;
+      break;
   }
   const loser: Side | null = winner ? (winner === 'player' ? 'opponent' : 'player') : null;
   return {
     shown,
     arm: { player: armFor('player'), opponent: armFor('opponent') },
     winner,
-    hit: flying ? null : loser,
+    hit: flying || phase === 'finisher' ? null : loser,
     callout,
     note,
     status,

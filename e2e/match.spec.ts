@@ -1,10 +1,13 @@
 // Milestone 3's check: a complete best-of-five is playable start to finish, on desktop
 // and on a phone; milestone 4's: all eight fighters are there to play; milestone 5's:
 // each round's winner fires their own special from their own side (the specials
-// themselves are checked in e2e/specials.spec.ts). Most tests drive
+// themselves are checked in e2e/specials.spec.ts); milestone 6's: a match ends in the
+// player's finisher if and only if it ends 3–0 (e2e/finishers.spec.ts checks the
+// finishers themselves, on matches that end 3–0, 3–1 and 3–2 every time). Most tests drive
 // a fake clock so a match takes seconds, not a minute; one plays at real speed to prove
 // the real timers line up.
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { press, startMatch, watch } from './helpers';
 
 const POSES = ['fist', 'palm', 'fingers'];
 
@@ -22,43 +25,11 @@ type Played = {
   statuses: Set<string>;
   /** Each special seen: "fighter:side:moving" or "fighter:side:still". */
   specials: Set<string>;
+  /** Each finisher seen, by fighter, and the player's fighter. */
+  finishers: Set<string>;
+  player: string;
 };
 
-/** Collect console errors, page errors, CSP violations and requests to other hosts. */
-async function watch(page: Page, baseURL: string) {
-  const problems: string[] = [];
-  const origin = new URL(baseURL).origin;
-  page.on('console', (m) => {
-    if (m.type() === 'error') problems.push(`console: ${m.text()}`);
-  });
-  page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
-  page.on('request', (r) => {
-    const url = new URL(r.url());
-    if (url.protocol !== 'data:' && url.origin !== origin) problems.push(`offsite request: ${r.url()}`);
-  });
-  await page.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', (e) => {
-      console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);
-    });
-  });
-  return problems;
-}
-
-async function startMatch(page: Page, info: TestInfo, fighter = 'Rei Tamura') {
-  await press(page.getByRole('button', { name: 'Play' }), info);
-  await press(page.getByRole('button', { name: new RegExp(fighter) }), info);
-  await expect(page.locator('main.arena')).toBeVisible();
-}
-
-async function press(target: Locator, info: TestInfo) {
-  if (info.project.use.hasTouch) await target.tap();
-  else await target.click();
-}
-
-/**
- * Play until the result screen. With a fake clock each loop moves time on 150 ms;
- * otherwise it polls in real time.
- */
 type Snapshot = {
   over: boolean;
   phase: string;
@@ -68,6 +39,7 @@ type Snapshot = {
   opponentPose: string;
   canPick: boolean;
   fx: string[];
+  finisher: string;
   fighters: { player: string; opponent: string };
 };
 
@@ -87,6 +59,7 @@ function snapshot(page: Page): Promise<Snapshot> {
       fx: [...document.querySelectorAll('.fx-special')].map(
         (e) => `${e.getAttribute('data-special')}:${e.getAttribute('data-from')}:${e.hasAttribute('data-still') ? 'still' : 'moving'}`,
       ),
+      finisher: document.querySelector('.fx-finisher')?.getAttribute('data-finisher') ?? '',
       fighters: {
         player: document.querySelector('.arena-fighter--player [data-fighter]')?.getAttribute('data-fighter') ?? '',
         opponent: opponent?.querySelector('[data-fighter]')?.getAttribute('data-fighter') ?? '',
@@ -101,7 +74,7 @@ function snapshot(page: Page): Promise<Snapshot> {
  */
 async function playMatch(page: Page, info: TestInfo, input: Input, fakeClock: boolean): Promise<Played> {
   const buttons = page.getByRole('navigation', { name: 'Your throw' }).getByRole('button');
-  const played: Played = { throws: 0, hiddenOpponent: new Set(), revealedPoses: [], leaks: [], statuses: new Set(), specials: new Set() };
+  const played: Played = { throws: 0, hiddenOpponent: new Set(), revealedPoses: [], leaks: [], statuses: new Set(), specials: new Set(), finishers: new Set(), player: '' };
   let lastPhase = '';
   let picks = 0;
 
@@ -109,6 +82,14 @@ async function playMatch(page: Page, info: TestInfo, input: Input, fakeClock: bo
     const now = await snapshot(page);
     if (now.over) return played;
     played.statuses.add(now.status);
+    played.player ||= now.fighters.player;
+
+    // A finisher plays only in its own phase, and it is the player's.
+    if (now.finisher) {
+      if (now.phase !== 'finisher') played.leaks.push(`a finisher on screen while ${now.phase}`);
+      if (now.finisher !== now.fighters.player) played.leaks.push(`${now.finisher}'s finisher for ${now.fighters.player}`);
+      played.finishers.add(now.finisher);
+    }
 
     if (now.phase === 'picking' || now.phase === 'pumping') {
       if (now.pickTags > 0) played.leaks.push(`pick tag shown while ${now.phase}`);
@@ -166,6 +147,11 @@ async function expectFinished(page: Page, played: Played) {
   expect([...played.hiddenOpponent][0]).toContain('data-pose="fist"');
   // Every match has decisive rounds, so at least one special fired.
   expect(played.specials.size).toBeGreaterThan(0);
+  // The finisher: on a 3–0 and nothing else.
+  const perfect = score[0] === 3 && score[1] === 0;
+  expect([...played.finishers], label).toEqual(perfect ? [played.player] : []);
+  if (perfect) await expect(page.locator('main.result')).toHaveAttribute('data-perfect', 'true');
+  else await expect(page.locator('main.result')).not.toHaveAttribute('data-perfect');
 }
 
 test.describe('a best-of-five', () => {

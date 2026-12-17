@@ -154,6 +154,9 @@
   overflow: hidden;
   isolation: isolate;
 }
+/* The camera holds the stage and the fighters. It stays put until a finisher pushes in
+   on them (src/fx/finishers.tsx); the HUD callouts sit outside it, in screen space. */
+.arena-camera { position: absolute; inset: 0; }
 .arena-world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .seam-line { fill: var(--bone); }
 .seam-glow { fill: #ffffff; visibility: hidden; }

@@ -142,8 +142,9 @@
   text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
 }
 .result-score span { margin: 0 0.4em; color: var(--bone-dim); }
+.result-scoreline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; }
 .result-perfect {
-  justify-self: center;
+  margin: 0;
   padding: 8px 14px 6px;
   font-family: var(--font-display);
   font-size: 14px;
@@ -153,6 +154,9 @@
   border: var(--px) solid var(--black);
   box-shadow: var(--drop);
 }
+/* From a finisher, the result screen fades in, in four steps. */
+.result[data-perfect] { animation: result-in 400ms steps(4, end); }
+@keyframes result-in { from { opacity: 0; } }
 .result-stage { width: min(100% - var(--px) * 2, 560px); aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
 .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 
