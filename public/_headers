@@ -1,0 +1,6 @@
+# Netlify (and Cloudflare Pages): headers for every page and file the game serves.
+# Kept in step with SECURITY_HEADERS in vite.config.ts by src/headers.test.ts.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff

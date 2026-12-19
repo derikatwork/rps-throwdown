@@ -1,0 +1,3 @@
+# Netlify (and Cloudflare Pages): the account page has its own address, served the game.
+# Kept in step with APP_ROUTES in vite.config.ts by src/headers.test.ts.
+/account  /index.html  200
