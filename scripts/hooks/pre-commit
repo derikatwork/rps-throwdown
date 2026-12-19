@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Scan the staged changes for secrets before every commit (review RA-9).
+# Turn this hook on once per clone with: npm run hooks
+exec "$(git rev-parse --show-toplevel)/scripts/secret-scan.sh" --staged

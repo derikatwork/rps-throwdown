@@ -32,9 +32,27 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # Scan the whole git history for secrets with gitleaks and .gitleaks.toml (review RA-9):
+  # scripts/secret-scan.sh, the same script as `npm run secrets` and the pre-commit hook.
+  # It builds the pinned gitleaks with Go, which checks the module's checksum.
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - run: scripts/secret-scan.sh
+
   # The local Supabase stack runs on the runner. The database tests talk to it
-  # directly; the end-to-end tests run in Playwright's image on the runner's network, so
-  # the game reaches the stack at 127.0.0.1 as it does on a laptop.
+  # directly. The end-to-end tests run on the runner too, where the Supabase CLI and Docker
+  # can reach the stack for test set-up; only the browser runs in Playwright's image, on
+  # the runner's network, so the game reaches the stack at 127.0.0.1 as it does on a laptop.
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -50,16 +68,18 @@ jobs:
       # Without the services the game doesn't use (config.jsonc turns off the rest).
       - run: npx supabase start -x imgproxy,postgres-meta,studio,logflare,vector,supavisor
       - run: npm run test:db
+      # Every migration goes forward, back and forward again in a scratch database.
+      - run: npm run test:rollback
+      # A backup of a seeded database, restored into a new one from the migrations (docs/database.md).
+      - run: npm run test:restore
+      # scripts/e2e-ci.sh, the same script as `npm run e2e:ci` on a laptop (review RA-1).
       # Playwright's own image already has Chromium and the libraries it needs, so this
       # job never runs apt. (`playwright install --with-deps` failed once because an apt
       # repository on the runner image returned 403.) Keep the tag in step with
-      # @playwright/test in package.json: src/ci.test.ts checks that they match. It reuses
-      # the node_modules installed above.
+      # @playwright/test in package.json: src/ci.test.ts checks that they match.
       - name: End-to-end tests
-        run: >-
-          docker run --rm --network host --ipc host --user 1001 -e CI
-          -v "$PWD:/work" -w /work
-          mcr.microsoft.com/playwright:v1.63.0-noble
-          npm run e2e
+        env:
+          PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.63.0-noble
+        run: scripts/e2e-ci.sh
       - if: always()
         run: npx supabase stop --no-backup

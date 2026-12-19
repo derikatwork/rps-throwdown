@@ -1,0 +1,12 @@
+# Secret scan settings for gitleaks (CI's secret-scan job, scripts/hooks/pre-commit).
+# Gitleaks' default rules, plus one exception: Supabase publishable keys are public by
+# design (they ship to every browser; row-level security does the rest), so they are
+# not secrets. .env.e2e holds the local stack's one. Secret keys (sb_secret_...) and
+# service-role JWTs are still caught everywhere, .env.e2e included.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Supabase publishable keys are public by design"
+regexTarget = "secret"
+regexes = ['''^sb_publishable_[A-Za-z0-9_-]+$''']

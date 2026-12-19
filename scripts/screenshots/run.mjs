@@ -1,11 +1,12 @@
 // npm run screenshots: retake the README's screenshots (docs/screenshots) from the game
 // itself, in Chromium from @playwright/test. They are documentation only: nothing in
 // docs/ ships in the build, and the game itself still has no raster images.
-import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from '@playwright/test';
 import { createServer, loadEnv } from 'vite';
+// Node runs this TypeScript module directly (type stripping), so there is one copy of the key helper.
+import { serviceKey } from '../../db/support.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = (name) => join(root, 'docs', 'screenshots', name);
@@ -21,22 +22,13 @@ async function stackUp() {
   }
 }
 
-/** The local stack's service-role key, to record matches as the play function would. */
-function serviceKey() {
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY) return process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const status = execFileSync('npx', ['supabase', 'status', '-o', 'env'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  const line = status.split('\n').find((l) => l.startsWith('SERVICE_ROLE_KEY='));
-  if (!line) throw new Error('supabase status gave no SERVICE_ROLE_KEY');
-  return line.slice('SERVICE_ROLE_KEY='.length).replace(/^"|"$/g, '');
-}
-
 const W = { player: 'strike', opponent: 'grapple', outcome: 'win' };
 const L = { player: 'strike', opponent: 'guard', outcome: 'loss' };
 
 /** Record a finished match for a player, as the play function does at the end of one. */
 async function recordMatch(userId, fighter, opponent, handle, throws) {
   const env = loadEnv('e2e', root, 'VITE_');
-  const key = serviceKey();
+  const key = serviceKey(root);
   const res = await fetch(`${env.VITE_SUPABASE_URL}/rest/v1/rpc/record_match`, {
     method: 'POST',
     headers: { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' },
