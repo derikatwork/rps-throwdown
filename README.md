@@ -125,6 +125,8 @@ A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your st
 | Tetsuya | Land 5 finishers |
 | Ravi | Beat every other fighter at least once |
 
+Ravi's "every other fighter" means seven different opponents beaten, whichever of your fighters beat them. You never face your own fighter, so a player of one fighter beats the other seven. A player who has unlocked more than one can count a different seven: Nok beating Rei counts, so Ravi can unlock without Ravi ever being beaten (`db/unlocks.test.ts` tests both).
+
 **In fighter select**, a locked fighter stands as a black silhouette on their stage, name hidden, with the condition printed underneath and your progress where it can be counted: "2 of 5 wins", "1 of 3 in a row", "4 of 7 fighters beaten". A guest sees the conditions with "Sign up to earn".
 
 **Unlocks are worked out on the server** after each match, never in the browser. When a match unlocks someone, the result screen holds and plays a **NEW CHALLENGER** card before anything else: the stage slides in, the fighter walks on and strikes a pose, their name and martial art print a letter at a time, and the banner stamps down. Any key or tap shows the finished card, and **Continue** dismisses it. One match can unlock more than one fighter (a perfect third win can unlock Nok, Mei Lin and Dmitri at once), and then each gets a card in turn. The fighter is in fighter select from then on. With reduced motion turned on, the card opens finished.
@@ -138,9 +140,13 @@ Signed in, the title bar has an **Account** button. The account page, at `/accou
 - **Roster:** all eight fighters, the unlocked ones in colour and the locked ones as silhouettes with their condition and progress, and a count such as "4 of 8 unlocked".
 - **Fighter records:** matches played, won and perfect with each fighter you have unlocked.
 - **Recent matches:** your last 10, newest first: the date, your fighter, the opponent, the result and a PERFECT tag where it applies.
-- **Account settings:** change your handle (the old one is freed for anyone to take), change your password (with your current one, unless you signed in with an email link), sign out, and delete your account.
+- **Account settings:** change your handle, change your password, sign out, and delete your account.
 
-**Deleting your account** removes it for good, with every row it owns: the profile, the record, the fighters, every match and any match still being played. You type your handle exactly as it is to confirm, and give your password, so a session left signed in can't be used to delete the account.
+**A new handle** follows the sign-up rules. You can change it once a day, and changing only its case is allowed any time. Your old handle is kept for you for 30 days, so you can take it back; after that anyone can.
+
+**Changing your password** needs your current one, unless you signed in with an email link or code. If you signed in more than a day ago, the page asks you to sign in again first. Supabase emails you when the password changes, so a change you didn't make doesn't go unnoticed.
+
+**Deleting your account** removes it for good, with every row it owns: the profile, the record, the fighters, every match and any match still being played, and Supabase Auth's records of its sign-ins. To confirm, you send yourself a 6-digit code by email and type it in, then type your handle exactly as it is. The code proves you hold the account's inbox, so neither a session left signed in nor a password someone has seen is enough. The server checks it too: it deletes only for a sign-in by email code or link in the last 10 minutes. Your handle is then held for nobody for 30 days, so no one can take it straight away and pass as you. Nothing that names the account is kept with it. Backups are another matter: [docs/database.md](docs/database.md) says how long they keep a deleted account.
 
 ### Accounts and ranked play
 
@@ -247,7 +253,7 @@ Built milestone by milestone, following the build order in the spec.
 
 ## Running it
 
-Needs Node 20 or newer.
+Needs Node 22.18 or newer. Vitest needs 22.12, and `npm run screenshots` runs a TypeScript helper with Node's built-in type stripping, which is on by default from 22.18.
 
 ```bash
 npm install
@@ -264,6 +270,8 @@ npm test
 ```bash
 npm run build
 ```
+
+`npm run coverage` runs the unit tests with a coverage report. The screens are covered by the end-to-end tests below, not by unit tests, so their figures there are low.
 
 The end-to-end tests play full matches (including seeded ones that end 3–0, 3–1 and 3–2) and fire every special and finisher from both sides, in Chromium against the production build. The first time, install the browser:
 
@@ -303,9 +311,19 @@ npx supabase start
 npm run test:db
 ```
 
-`npm run test:db` runs against that stack. It checks that one account can't read another's rows, that the browser can't write a match, an unlock or a stat, and that a server-run match plays, seals, refuses and forfeits as it should. It also checks that each unlock condition fires on the match that meets it and not one match before, and the account page's handle change and account deletion. To play against the stack, copy `.env.e2e` to `.env.local` (it holds the stack's public URL and publishable key, the same on every machine) and run `npm run dev`.
+`npm run test:db` runs against that stack. It checks that one account can't read another's rows, that the browser can't write a match, an unlock or a stat, and that a server-run match plays, seals, refuses and forfeits as it should. It also checks that each unlock condition fires on the match that meets it and not one match before, the account page's handle change and account deletion, the Auth settings they rely on, and that a match and a deletion at the same moment can't deadlock.
 
-The end-to-end tests build with `.env.e2e` and use the same stack. When it isn't running, the account tests skip; in CI they fail instead, and CI starts the stack before the tests. To stop it:
+```bash
+npm run test:rollback
+```
+
+```bash
+npm run test:restore
+```
+
+`npm run test:rollback` runs every migration forward, back through its rollback in `supabase/rollbacks`, and forward again, comparing the schema at each step. `npm run test:restore` backs up a seeded database, restores it into a new one built from the migrations, and checks every row came back. [docs/database.md](docs/database.md) is the runbook for changes, backups and restores. To play against the stack, copy `.env.e2e` to `.env.local` (it holds the stack's public URL and publishable key, the same on every machine) and run `npm run dev`.
+
+The end-to-end tests build with `.env.e2e` and use the same stack. They sign up through the game's own form and confirm the email from Mailpit, and read deletion codes there too. When it isn't running, the account tests skip; in CI they fail instead, and CI starts the stack before the tests. To stop it:
 
 ```bash
 npx supabase stop
@@ -327,13 +345,17 @@ npx supabase functions deploy play
 
 Then, in the project's authentication settings:
 - Set the site URL to the address the game is served from, and add it to the redirect URLs, so sign-in links come back to the game.
-- Turn email confirmations on. The local stack leaves them off so the tests can sign up straight away, and with them off, sign-up tells anyone whether an email already has an account.
+- Keep email confirmations on, and confirming an email change at both addresses. With confirmations off, sign-up tells anyone whether an email already has an account, and one click in a new inbox moves an account's email, so a session left open could take the account over.
 - Keep the minimum password length at 8 or more, to match the sign-up form.
-- Turn on requiring the current password to change it (`require_current_password` in `supabase/config.jsonc`, which the local stack has on), so a session left open can't be used to change the password and lock the owner out. The account page asks for it.
+- Turn on requiring the current password to change it, and secure password change, which asks a session older than a day to sign in again first. The account page asks for the current password.
+- Give the magic-link email the template in `supabase/templates/magic_link.html`. It carries the 6-digit code (`{{ .Token }}`) as well as the link: deleting an account takes the code.
+- Turn on the password-changed notification, with `supabase/templates/password_changed.html`.
 
-Serve `index.html` for `/account` as well as `/`, so the account page can be opened, bookmarked and reloaded at its own address. `npm run dev` and `vite preview` already do; on a static host this is the usual single-page-app fallback rule.
+`supabase/config.jsonc` has each of these on for the local stack, with the reason beside it.
 
-Deleting an account runs as the database owner (`postgres`), which removes the user from Supabase Auth's `auth.users` and reads `auth.sessions` and `auth.mfa_amr_claims` to check the sign-in is fresh. The local stack allows that. It hasn't been tried on a hosted project yet, along with the function deploy below.
+**The static host** must serve `index.html` for `/account` as well as `/`, so the account page can be opened, bookmarked and reloaded at its own address, and send three headers with every page: `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`, so another site can't frame the game. `vercel.json` sets both up on Vercel, and `public/_headers` and `public/_redirects` on Netlify. `npm run dev` and `vite preview` send the same headers. `src/headers.test.ts` checks that all of them agree with `SECURITY_HEADERS` in `vite.config.ts`.
+
+Deleting an account runs as the database owner (`postgres`). It removes the user from Supabase Auth's `auth.users`, with Auth's flow-state and audit-log rows for them, and reads `auth.sessions` and `auth.mfa_amr_claims` to check the sign-in is fresh and came from the inbox. The local stack allows that. It hasn't been tried on a hosted project yet, along with the function deploy below.
 
 Last, copy `.env.example` to `.env.local` (or set the same two variables wherever the game is built) with the project's URL and its anon or publishable key. Only those two values go into the build. The `play` function reads the service key from its own environment on Supabase. The game refuses a secret key at start-up, and `npm run build` fails if one reaches the bundle.
 
@@ -394,6 +416,7 @@ src/
     data/        generated by npm run pixelate; do not edit by hand
     roster.test.ts  milestone 4's check: distinct silhouettes, every fighter legible on every stage
   fx/            effects drawn over the arena (milestones 5 and 6)
+    skip.ts      which keys skip a beat, shared by the finishers and the NEW CHALLENGER card
     pixels.ts    a sparse pixel canvas and the shapes the effects are drawn with
     reel.ts      what specials and finishers share: geometry, placing, moves, palettes
     specials.tsx one reel of frames per fighter, and <SpecialFx>, which places and plays it
@@ -406,13 +429,16 @@ src/
     Waiting.tsx  waiting for the server, with the unranked offer when it's down
     RosterCard.tsx  a fighter's card on their stage: in colour, or locked with condition and progress (milestone 8)
     NewChallenger.tsx  the NEW CHALLENGER card the result screen plays for each fighter a match unlocks
+    CardQueue.tsx      the queue of cards still to show, over the result screen or the title
     Account.tsx  the account page at /account: record, roster, each fighter, recent matches, settings
   lib/           the browser's side of accounts (milestone 7)
     supabase.ts  the auth and API clients, from the public URL and anon key only
     keys.ts      recognises secret keys, for the start-up check and the build's guard
+    errors.ts    AccountError and the sentences a player sees when a request fails
     auth.ts      sign-up, sign-in, sign-in links, sign-out and the account state
     profile.ts   the player's profile, unlocks and record, and the starter pick
-    account.ts   the account page's data, changing the handle, and deleting the account
+    account.ts   the account page's data, changing the handle, and deleting the account by emailed code
+    unseen.ts    cards a player hasn't seen yet, kept in the browser until they are
     play.ts      ServerAuthority: calls the play function, retries, and checks every seal
   server/
     play.ts      the play function's logic: start, throw and resume; tested in Node, served on Deno
@@ -421,24 +447,34 @@ src/
     tokens.css   palette, type and sizing tokens
     arcade.css   base styles
   App.tsx        screen flow: title, select, arena, result, and the account page at /account
+public/
+  _headers, _redirects the static host's headers and the /account address, on Netlify
+vercel.json            the same on Vercel
 supabase/
   migrations/          the schema, row-level security, record_match and the play functions; the account page's functions
+  rollbacks/           each migration's rollback, with the same name (npm run test:rollback)
   functions/play/      the Edge Function's entry point on Deno
+  templates/           the sign-in email, with its code, and the password-changed email
   config.jsonc         the local stack's settings
 db/                    database tests against the local stack (npm run test:db)
 scripts/pixelate/      the generator: vector art to pixel data (npm run pixelate)
 scripts/screenshots/   retakes the README screenshots (npm run screenshots)
+scripts/rollback-check.sh, restore-check.sh   migrations forward and back; a backup restored (npm run test:rollback, test:restore)
+scripts/e2e-ci.sh      the end-to-end tests in Playwright's image, as CI runs them (npm run e2e:ci)
+scripts/secret-scan.sh gitleaks over the history, or the staged changes from the pre-commit hook (npm run secrets)
 e2e/                   Playwright: full matches on desktop and phone, the whole roster on select, every special and finisher
   accounts.spec.ts     sign-up, ranked matches, resume, retries and tampering, against the local stack
-  progression.spec.ts  the NEW CHALLENGER card, a real unlock in a ranked match, and the account page
-  accounts.ts          signing up, the session and live play, shared by the account specs
+  progression.spec.ts  the NEW CHALLENGER card, a real unlock in a ranked match, and the account page, its controls and failures
+  hosting.spec.ts      the framing and sniffing headers, and the game served at /account
+  accounts.ts          signing up (confirmed by email), the test mail server, the session and live play, shared by the account specs
   outcomes.ts          seeded matches that end 3–0, 3–1 and 3–2
 prototype/
   rps-throwdown.html   the original single-file prototype, kept for visual reference
 docs/reviews/          QA and red-team review for each milestone
+docs/database.md       the database runbook: changes, rollbacks, backups, restores and what deletion can't undo
 docs/design/           the 16-bit art pipeline, and plans for later milestones such as server-run rounds
 docs/screenshots/      the README screenshots (documentation only, not part of the build)
-.github/workflows/     CI: typecheck, unit tests and build; then a local Supabase stack, the database tests and the end-to-end tests
+.github/workflows/     CI: typecheck, unit tests and build; a secret scan; then a local Supabase stack, the database tests, the rollback and restore checks, and the end-to-end tests
 ```
 
 The build is about 754 kB of JavaScript (205 kB gzipped), plus the account page, a 13 kB chunk that loads when it is first opened. Most of the main bundle is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
@@ -558,6 +594,7 @@ Milestone 8 (progression and the account page):
 - **Several unlocks get a card each**, in roster order, marked "Unlocked 1 of 3" and so on.
 - **The account page has its own address**, `/account`, so the browser's Back button leaves it and it can be reloaded or bookmarked. Anyone not signed in who opens it is sent to the title, which offers sign-in. It loads when first opened, so the rest of the game doesn't carry it.
 - **Fighter records** list every unlocked fighter, with zeros for any not yet played, from a new `fighter_records` view that only ever sees the player's own matches. **Recent matches** are ranked matches, since unranked ones aren't saved; a forfeit says so. The win rate is rounded to a whole percentage and shows a dash before the first match. Dates are in the browser's own format.
-- **A new handle** follows the sign-up rules, and changing only its case is allowed. The old handle is free for anyone at once.
-- **Changing the password needs the current one** (Supabase's `require_current_password`, now on locally), unless the session came from an email link: then Supabase doesn't ask, so the form says the field isn't needed.
-- **Deleting the account needs the password as well as the typed handle.** The spec asks for a typed confirmation. The review found that alone lets anyone at a signed-in browser delete the account for good, so the server also requires a sign-in within the last 10 minutes, and the page signs in again with the password first ([the milestone 8 review](docs/reviews/milestone-8.md), R1). The handle must be typed exactly, in its own case, and the page shows it that way even in an uppercase label.
+- **A new handle** follows the sign-up rules, and changing only its case is allowed. A real change can be made once a day, and the old handle is held for its owner for 30 days, so a moment's rename can't hand it to someone waiting for it (the team review, SEC-3).
+- **Changing the password needs the current one** (Supabase's `require_current_password`), unless the session came from an email link or code: Supabase doesn't ask then, because whoever holds the inbox could reset it anyway. Secure password change makes a session older than a day sign in again first, and the owner is emailed about every change (the team review, SEC-1).
+- **Deleting the account needs a code from the account's inbox as well as the typed handle.** The spec asks for a typed confirmation. The milestone 8 review found that alone lets anyone at a signed-in browser delete the account for good ([R1](docs/reviews/milestone-8.md)), and its fix, the password, still let a session signed in by email link delete without proof (the team review, SEC-1). So the page sends a 6-digit code, signs in with it, and the server deletes only for a sign-in by email code or link in the last 10 minutes. The handle must be typed exactly, in its own case, and the page explains a near miss.
+- **Deletion clears Supabase Auth's leftovers too**: its flow-state rows and its audit-log rows for the account, which hold its id and email (the team review, DB-1). Deleted handles are held for nobody for 30 days, with no account id kept.

@@ -120,3 +120,22 @@ Changing the handle needs only the session, like playing a ranked match. Someone
 
 - **Milestone 7's Q5 (bundle size)** stays in hand: the main bundle is 754.4 kB, under the warning, with the account page split out (Q4).
 - Milestone 7's Q6 (deploying the play function to a hosted project) and the hosting headers from milestone 2's R5 remain planned for milestone 9, with R3, R4 and Q6 above. So do milestone 3's Q6 (leaving a match partway) and milestone 4's Q6 (bundle size) and R3 (a review of the depicted arts).
+
+## After the team review (Dec 19, 2026)
+
+The whole team then reviewed PR 9, one report per role, in `.shop/work/WI-001-m8-team-review/`. The security team's
+report is kept private; its findings are given here by number only. The fixes, in PR 10, change some of the
+decisions above:
+
+| # | Now | Why |
+| --- | --- | --- |
+| R1 | **Replaced.** Deleting takes a 6-digit code sent to the account's email, then the typed handle. The server deletes only for a sign-in by email code or link in the last 10 minutes. | The password proved too little: a session signed in by email link could pass the check without it (SEC-1). |
+| R2 | **Extended.** Secure password change is on, so a session older than a day signs in again first. The owner is emailed about every change. Email confirmations are on locally, as on a hosted project. | SEC-1 and SEC-2. One exception remains: an email-link session less than a day old can set a password without the current one, as Supabase allows. It can no longer delete the account. |
+| R3 | **Fixed.** Every page is served with `frame-ancestors 'none'`, `X-Frame-Options: DENY` and `X-Content-Type-Options: nosniff`: by `npm run dev`, `vite preview`, `vercel.json` and `public/_headers`. | SEC-4: the account page has controls worth framing now, so it couldn't wait for milestone 9. |
+| Q6 | **Fixed.** `vercel.json` and `public/_redirects` serve the game at `/account`. `src/headers.test.ts` checks both against the app's routes. | With SEC-4, the host configs exist now. |
+| R5 | **Reversed.** An old handle is held for its owner for 30 days, and a deleted account's handle for nobody. | SEC-3: with a rename available at once, a handle could be handed to someone waiting for it. |
+| R6 | **Narrowed.** A real handle change can be made once a day. | SEC-3. Changing only the case is still allowed any time. |
+| R4 | **Still planned for milestone 9.** Deletion now also clears Auth's flow-state and audit-log rows (DB-1), so it relies on more of Auth's tables. `docs/database.md` is the recovery runbook. | The hosted project doesn't exist yet. |
+
+"Account deletion removes everything" above still holds, now with Auth's own records of the account's sign-ins as
+well. The handle is no longer free again at once: it is held for nobody for 30 days.
