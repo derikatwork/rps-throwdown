@@ -31,16 +31,17 @@ button { font: inherit; color: inherit; }
     var(--drop);
   cursor: pointer;
 }
-.btn:not([disabled]):active {
+.btn:not([disabled], [aria-disabled='true']):active {
   translate: calc(var(--px) * 2) calc(var(--px) * 2);
   box-shadow:
     inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--bone-shade),
     inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--bone-light);
 }
-.btn[disabled] { opacity: 0.5; cursor: default; box-shadow: none; }
+.btn[disabled],
+.btn[aria-disabled='true'] { opacity: 0.5; cursor: default; box-shadow: none; }
 .btn:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
 @media (hover: hover) {
-  .btn:not([disabled]):hover {
+  .btn:not([disabled], [aria-disabled='true']):hover {
     background: var(--signal);
     box-shadow:
       inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--signal-shade),

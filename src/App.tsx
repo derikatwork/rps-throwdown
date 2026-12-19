@@ -6,7 +6,7 @@
 // the local engine, unranked. A signed-in player's account page is at /account, reached
 // from the title bar; it has its own address so it can be bookmarked and the browser's
 // Back button leaves it. The host must serve index.html for /account.
-import { Suspense, lazy, useEffect, useState } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ROSTER, entryById } from './fighters';
 import type { RosterEntry } from './fighters/rig';
 import { LocalAuthority, type RoundAuthority } from './game/authority';
@@ -20,14 +20,16 @@ import { signOut, useAccount } from './lib/auth';
 import { PlayCallError, ServerAuthority, resumeRanked, startRanked } from './lib/play';
 import { chooseStarter } from './lib/profile';
 import { backend } from './lib/supabase';
+import { cardSeen, oweCards, unseenCards } from './lib/unseen';
 import type { ResumeAnswer } from './server/play';
 import { Arena } from './screens/Arena';
+import { useCardQueue } from './screens/CardQueue';
 import { Login, type LoginMode } from './screens/Login';
 import { Result } from './screens/Result';
 import { guestLock, playerLock } from './screens/RosterCard';
 import { Select } from './screens/Select';
 import { Starter } from './screens/Starter';
-import { Title, type TitleAccount } from './screens/Title';
+import { Title, type TitleAccount, type TitleResume } from './screens/Title';
 import { Waiting } from './screens/Waiting';
 import './screens/screens.css';
 
@@ -93,6 +95,49 @@ function takeFirstWinPrompt(): boolean {
   }
 }
 
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/**
+ * The account page's code loads on demand. If that fails (a network drop, or a tab left
+ * open across a deploy, whose old chunk is gone), or the page throws, the player gets a
+ * message with a way back instead of a blank game (review DEV-3). Try again reloads the
+ * page: lazy() keeps the failed import, so only a fresh load can fetch it again.
+ */
+class AccountBoundary extends Component<{ onBack: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    console.error("Couldn't load the account page:", error);
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <Waiting
+        title="Account"
+        message=""
+        error="Couldn't load your account page. Check your connection, then try again."
+        onRetry={() => window.location.reload()}
+        onBack={this.props.onBack}
+      />
+    );
+  }
+}
+
+/** The title, with any unlock cards a reload cut short played over it first (review QA-6). */
+function TitleScreen(props: Readonly<{ userId: string | null; owned: readonly string[]; account?: TitleAccount; resume?: TitleResume; notice?: string; onPlay: () => void }>) {
+  const { userId, owned, ...title } = props;
+  const [ids] = useState(() => (userId ? unseenCards(userId, owned) : []));
+  const queue = useCardQueue(ids, (id) => userId && cardSeen(userId, id));
+  return (
+    <>
+      <Title {...title} held={queue.holding} />
+      {queue.overlay}
+    </>
+  );
+}
+
 export function App() {
   const [screen, setScreen] = useState<Screen>(() => (atAccount() ? { name: 'account' } : { name: 'title' }));
   const [lab, setLab] = useState(isLab);
@@ -102,6 +147,11 @@ export function App() {
   const [notice, setNotice] = useState('');
   // Bumped to look for a live match again, such as after leaving one the server refused.
   const [resumeCheck, setResumeCheck] = useState(0);
+  // The screen as it is now, for the history listener.
+  const current = useRef(screen);
+  useEffect(() => {
+    current.current = screen;
+  }, [screen]);
 
   useEffect(() => {
     const onHash = () => setLab(isLab());
@@ -109,9 +159,17 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // The account page has its own address: Back and Forward move on and off it.
+  // The account page has its own address: Back and Forward move on and off it, from the
+  // title. Anywhere else, such as mid-match, history can't swap the screen: the address is
+  // put back and the screen stays (review DEV-4).
   useEffect(() => {
-    const onPop = () => setScreen((s) => (atAccount() ? { name: 'account' } : s.name === 'account' ? { name: 'title' } : s));
+    const onPop = () => {
+      const from = current.current.name;
+      if (atAccount()) {
+        if (from === 'title' || from === 'account') setScreen({ name: 'account' });
+        else window.history.replaceState(null, '', HOME_PATH);
+      } else if (from === 'account') setScreen({ name: 'title' });
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -132,19 +190,22 @@ export function App() {
     }
     setScreen((s) => (s.name === 'login' ? { name: 'title' } : s));
     if (!backend || !hasStarter) return;
-    let current = true;
+    let live = true;
     resumeRanked(backend).then(
       (r) => {
-        if (!current) return;
+        if (!live) return;
         setLive(r.live);
-        if (r.expired) setNotice('Your unfinished match timed out and counted as a loss.');
+        if (r.expired) {
+          setNotice('Your unfinished match timed out and counted as a loss.');
+          void reload(); // the loss is on the record now (review DEV-5)
+        }
       },
       () => {}, // the title just won't offer a resume
     );
     return () => {
-      current = false;
+      live = false;
     };
-  }, [userId, hasStarter, resumeCheck]);
+  }, [userId, hasStarter, resumeCheck, reload]);
 
   // Only a signed-in player has an account page: anyone else goes to the title, which
   // offers sign-in.
@@ -224,13 +285,25 @@ export function App() {
 
   const finish = (match: MatchSetup, result: MatchResult) => {
     if (match.authority.ranked) void reload(); // new unlocks
+    // The cards are owed until closed, so a reload can't lose them (review QA-6).
+    const unlocked = match.authority instanceof ServerAuthority ? (match.authority.final()?.unlocked ?? []) : [];
+    if (userId && unlocked.length > 0) oweCards(userId, unlocked);
     const prompt = account.status === 'guest' && result.result === 'win' && takeFirstWinPrompt();
     setScreen({ name: 'result', match, result, prompt });
   };
 
+  /** Sign out, to the title. If it fails, the player is still signed in, and told so (review DEV-9). */
   const doSignOut = () => {
+    if (!backend) return;
     if (screen.name === 'account') leaveAccount();
-    if (backend) void signOut(backend).finally(() => setScreen({ name: 'title' }));
+    setNotice('');
+    signOut(backend).then(
+      () => setScreen({ name: 'title' }),
+      (e: unknown) => {
+        setScreen({ name: 'title' });
+        setNotice(messageOf(e));
+      },
+    );
   };
 
   // A new account picks its starter before anything else.
@@ -243,7 +316,7 @@ export function App() {
           await reload();
           setScreen({ name: 'select' });
         }}
-        onSignOut={doSignOut}
+        onSignOut={() => signOut(backend!)}
       />
     );
   }
@@ -256,7 +329,10 @@ export function App() {
       else if (account.status === 'signedIn') bar = { kind: 'signedIn', handle: account.profile.handle, onAccount: openAccount, onSignOut: doSignOut };
       else if (account.status === 'error') bar = { kind: 'error', message: account.message, onRetry: () => void reload(), onSignOut: doSignOut };
       return (
-        <Title
+        <TitleScreen
+          key={account.status === 'signedIn' ? account.profile.id : account.status}
+          userId={signedIn?.profile.id ?? null}
+          owned={signedIn?.profile.unlocked ?? []}
           account={bar}
           resume={live ? { opponentHandle: live.handle, onResume: resumeMatch } : undefined}
           notice={notice || undefined}
@@ -270,30 +346,33 @@ export function App() {
     case 'account':
       if (account.status === 'signedIn' && backend) {
         return (
-          <Suspense fallback={<Waiting title="Account" message="Loading your account." />}>
-            <Account
-              backend={backend}
-              profile={account.profile}
-              email={account.session.user.email ?? ''}
-              onBack={leaveAccount}
-              onSignOut={doSignOut}
-              onChanged={reload}
-              onDeleted={() => {
-                leaveAccount();
-                setNotice('Your account has been deleted.');
-              }}
-            />
-          </Suspense>
+          <AccountBoundary onBack={leaveAccount}>
+            <Suspense fallback={<Waiting title="Account" message="Loading your account." />}>
+              <Account
+                backend={backend}
+                profile={account.profile}
+                email={account.session.user.email ?? ''}
+                onBack={leaveAccount}
+                onPlay={() => setScreen({ name: 'select' })}
+                onSignOut={doSignOut}
+                onChanged={reload}
+                onDeleted={() => {
+                  leaveAccount();
+                  setNotice('Your account has been deleted.');
+                }}
+              />
+            </Suspense>
+          </AccountBoundary>
         );
       }
-      if (account.status === 'error') return <Waiting title="Account" message="" error={account.message} onBack={leaveAccount} />;
+      if (account.status === 'error') return <Waiting title="Account" message="" error={account.message} onRetry={() => void reload()} onBack={leaveAccount} />;
       return <Waiting title="Account" message="Loading your account." />;
     case 'login':
       return <Login key={screen.mode} backend={backend!} initialMode={screen.mode} onBack={() => setScreen({ name: 'title' })} />;
     case 'select':
       if (account.status === 'loading') return <Waiting title="Select" message="Loading your account." />;
       // Signed in, but the profile didn't load: not a guest, and not able to play ranked.
-      if (account.status === 'error') return <Waiting title="Select" message="" error={account.message} onBack={() => setScreen({ name: 'title' })} />;
+      if (account.status === 'error') return <Waiting title="Select" message="" error={account.message} onRetry={() => void reload()} onBack={() => setScreen({ name: 'title' })} />;
       return (
         <Select
           available={signedIn ? signedIn.profile.unlocked : accountsOn ? STARTER_IDS : undefined}
@@ -345,6 +424,7 @@ export function App() {
           opponentHandle={match.opponentHandle}
           saveNote={match.authority.ranked ? 'Saved to your account.' : accountsOn ? 'Unranked: not saved.' : undefined}
           unlocked={final?.unlocked}
+          onCardSeen={(id) => userId && cardSeen(userId, id)}
           signUpPrompt={
             screen.prompt
               ? { onSignUp: () => setScreen({ name: 'login', mode: 'signUp' }), onDismiss: () => setScreen({ ...screen, prompt: false }) }

@@ -61,4 +61,11 @@ describe('winRate', () => {
     expect(winRate(stats({ wins: 0, losses: 4 }))).toBe(0);
     expect(winRate(stats({ wins: 5, losses: 0 }))).toBe(100);
   });
+
+  it('shows 100% only with no losses and 0% only with no wins (review QA-3)', () => {
+    expect(winRate(stats({ wins: 999, losses: 1 }))).toBe(99);
+    expect(winRate(stats({ wins: 1, losses: 999 }))).toBe(1);
+    expect(winRate(stats({ wins: 199, losses: 1 }))).toBe(99);
+    expect(winRate(stats({ wins: 1, losses: 1 }))).toBe(50);
+  });
 });

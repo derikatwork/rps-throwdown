@@ -12,7 +12,8 @@ import { useFocusHeading } from './useFocusHeading';
 type Props = Readonly<{
   handle: string;
   onChoose: (fighterId: FighterId) => Promise<void>;
-  onSignOut: () => void;
+  /** Rejects with a sentence for the player if the sign-out didn't happen (review DEV-9). */
+  onSignOut: () => Promise<void>;
 }>;
 
 export function Starter({ handle, onChoose, onSignOut }: Props) {
@@ -79,7 +80,14 @@ export function Starter({ handle, onChoose, onSignOut }: Props) {
         </p>
       </div>
 
-      <button type="button" className="btn btn--ghost" onClick={onSignOut}>
+      <button
+        type="button"
+        className="btn btn--ghost"
+        onClick={() => {
+          setError('');
+          onSignOut().catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
+        }}
+      >
         Sign out
       </button>
     </main>

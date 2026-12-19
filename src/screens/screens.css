@@ -31,7 +31,7 @@
     var(--drop);
 }
 @media (hover: hover) {
-  .btn--ghost:not([disabled]):hover { color: var(--ink); }
+  .btn--ghost:not([disabled], [aria-disabled='true']):hover { color: var(--ink); }
 }
 
 /* A pixel frame: hard border and drop shadow, no rounding. */
@@ -229,6 +229,7 @@
 .field input:focus-visible { outline: var(--px) solid var(--cool); outline-offset: var(--px); }
 .field input[aria-invalid='true'] { border-color: var(--danger); }
 .field-hint { font-size: 8px; line-height: 1.7; text-transform: none; color: var(--bone-dim); }
+.field-hint--warn { color: var(--signal); }
 .login-note { max-width: 44ch; min-height: 1em; font-size: 10px; line-height: 1.8; text-align: center; color: var(--signal); }
 .login-note--error { color: var(--danger); }
 .login-note:empty { display: none; }
@@ -264,7 +265,7 @@
 .starter-card:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
 .starter-card[disabled] { cursor: default; }
 @media (hover: hover) {
-  .starter-card:not([disabled]):hover { border-color: var(--signal); }
+  .starter-card:not([disabled], [aria-disabled='true']):hover { border-color: var(--signal); }
 }
 .starter-actions { display: grid; justify-items: center; gap: 10px; }
 /* One card per row on a phone puts the confirm button screens away from the first card,
@@ -305,6 +306,7 @@
 
 /* Result: whether the match counted, what it unlocked, and the guest's sign-up nudge. */
 .result-save { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
+.result-unlocked { font-size: 10px; line-height: 1.8; color: var(--signal); text-align: center; }
 .result-prompt { display: grid; gap: 14px; max-width: 520px; padding: 16px; font-size: 10px; line-height: 1.9; text-align: center; background: var(--ink-2); }
 
 /* Waiting on the account or the server. */
@@ -478,6 +480,7 @@
   background: var(--signal);
 }
 .account-load-error { display: grid; justify-items: start; gap: 10px; }
+.account-empty-state { display: grid; justify-items: start; gap: 10px; }
 .account-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; align-items: start; }
 .account-form { display: grid; align-content: start; gap: 14px; padding: 16px; background: var(--ink-2); }
 .account-form-title { font-family: var(--font-display); font-weight: 400; font-size: 12px; line-height: 1.3; text-transform: uppercase; color: var(--bone); }
@@ -492,13 +495,13 @@
     inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197,
     var(--drop);
 }
-.btn--danger:not([disabled]):active {
+.btn--danger:not([disabled], [aria-disabled='true']):active {
   box-shadow:
     inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
     inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197;
 }
 @media (hover: hover) {
-  .btn--danger:not([disabled]):hover {
+  .btn--danger:not([disabled], [aria-disabled='true']):hover {
     background: #ff5c77;
     box-shadow:
       inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),

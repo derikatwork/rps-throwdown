@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom';
 import { entryById } from '../fighters';
 import { ARM_FRAMES } from '../pixel/format';
 import { FINISHER_SHORT, FINISHER_TIMING, finisherScript, type FinisherScript } from './finisherReels';
+import { isSkipKey } from './skip';
 import type { Pt } from './pixels';
 import { moveKeyframes, placeFx, prefersReducedMotion, type FxPlacement, type Rect } from './reel';
 import './fx.css';
@@ -109,9 +110,6 @@ type Staged = FxPlacement &
 function stops(list: ReadonlyArray<readonly [number, Keyframe]>, end: number): Keyframe[] {
   return list.map(([at, k]) => ({ ...k, offset: Math.min(1, at / end), easing: 'steps(1, end)' }));
 }
-
-/** Keys that are never a request to skip: a modifier pressed on its own. */
-const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'AltGraph', 'Fn']);
 
 /**
  * The whole finisher sequence for the fighter `finisher`. Put it in the frame that
@@ -262,7 +260,7 @@ export function FinisherSequence({ finisher, winner, loser, onComplete }: Finish
     const safety = window.setTimeout(finish, end + 1500);
     skip.current = finish;
     const onKey = (e: KeyboardEvent) => {
-      if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !MODIFIERS.has(e.key)) finish();
+      if (isSkipKey(e)) finish();
     };
     // Listen once the sequence is running, a frame from now: the click that started a
     // finisher (in the rig lab) is still on its way up to the window when this runs.

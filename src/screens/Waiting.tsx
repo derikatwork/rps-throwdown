@@ -9,10 +9,12 @@ type Props = Readonly<{
   /** Set when the wait ended in failure. */
   error?: string;
   onBack?: () => void;
+  /** Try the failed step again (review QA-5, UX-8). */
+  onRetry?: () => void;
   onUnranked?: () => void;
 }>;
 
-export function Waiting({ title, message, error, onBack, onUnranked }: Props) {
+export function Waiting({ title, message, error, onBack, onRetry, onUnranked }: Props) {
   const heading = useFocusHeading<HTMLHeadingElement>();
   return (
     <main className="screen waiting" aria-busy={!error}>
@@ -26,6 +28,11 @@ export function Waiting({ title, message, error, onBack, onUnranked }: Props) {
       </p>
       {error ? (
         <div className="result-actions">
+          {onRetry ? (
+            <button type="button" className="btn" onClick={onRetry}>
+              Try again
+            </button>
+          ) : null}
           {onUnranked ? (
             <button type="button" className="btn" onClick={onUnranked}>
               Play unranked

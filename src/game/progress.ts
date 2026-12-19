@@ -83,5 +83,10 @@ export function unlockProgress(rule: UnlockRule, stats: PlayerStats): Progress |
 /** Wins as a share of matches played, as a whole percentage, or null before the first match. */
 export function winRate(stats: PlayerStats): number | null {
   const played = stats.wins + stats.losses;
-  return played === 0 ? null : Math.round((stats.wins / played) * 100);
+  if (played === 0) return null;
+  // 100% only with no losses, 0% only with no wins: rounding alone would show 100% for
+  // 999 wins and a loss (review QA-3).
+  const rate = Math.round((stats.wins / played) * 100);
+  if (stats.losses > 0 && stats.wins > 0) return Math.min(99, Math.max(1, rate));
+  return rate;
 }

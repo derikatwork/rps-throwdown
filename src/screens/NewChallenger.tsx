@@ -3,8 +3,14 @@
 // on and strikes a pose, their name and art print, and NEW CHALLENGER stamps across.
 // Any key or tap during the sequence shows the finished card; Continue (or Escape)
 // dismisses it. With reduced motion the card opens finished.
+//
+// One press does one thing (review DEV-2, UX-18). Pressed while the card plays, Continue
+// shows the finished card, like any other key or tap. And for a moment after a card opens,
+// and again after it finishes, nothing dismisses it, so a double click or a key mashed
+// through the finisher can't skip a card the player never saw, or land on the result screen.
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { RosterEntry } from '../fighters/rig';
+import { isSkipKey } from '../fx/skip';
 import { prefersReducedMotion } from '../fx/reel';
 import { PixelFighter } from '../pixel/PixelArt';
 import { StageBox } from './StageBox';
@@ -36,6 +42,9 @@ export function challengerTimeline(entry: RosterEntry): ReadonlyArray<Readonly<{
   return beats.map(([phase, at]) => Object.freeze({ phase, at }));
 }
 
+/** How long a card can't be dismissed after it opens and after it finishes. */
+export const CHALLENGER_GUARD_MS = 400;
+
 const reached = (phase: ChallengerPhase, beat: ChallengerPhase) => CHALLENGER_PHASES.indexOf(phase) >= CHALLENGER_PHASES.indexOf(beat);
 
 type Props = Readonly<{
@@ -53,6 +62,9 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
   const [phase, setPhase] = useState<ChallengerPhase>(still ? 'done' : 'stage');
   const dialog = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  // When the card opened or finished: it can't be dismissed that soon after.
+  const settledAt = useRef(performance.now());
+  const settling = () => performance.now() - settledAt.current < CHALLENGER_GUARD_MS;
   const f = entry.fighter;
 
   // Run the beats. Skipping clears what's left and shows the finished card.
@@ -68,30 +80,44 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
 
   // The card is modal. Focus starts on the card itself, so a key pressed to skip the
   // finisher doesn't also dismiss it, and moves to Continue once the card is complete.
+  const done = phase === 'done';
   useEffect(() => {
-    if (phase === 'done') button.current?.focus({ preventScroll: true });
-    else dialog.current?.focus({ preventScroll: true });
-  }, [phase === 'done']);
+    if (done) {
+      // Finishing on its own counts as settling too, except when it opened finished.
+      if (!startStill && !prefersReducedMotion()) settledAt.current = performance.now();
+      button.current?.focus({ preventScroll: true });
+    } else dialog.current?.focus({ preventScroll: true });
+  }, [done]);
 
+  /** Show the finished card. */
   const finish = () => {
-    if (phase !== 'done') setStill(true);
+    if (!done) setStill(true);
   };
+  const dismiss = () => {
+    if (!settling()) onContinue();
+  };
+  /** Continue: finish a card still playing, dismiss a finished one. */
+  const activate = () => (done ? dismiss() : finish());
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    // A key held down from the screen before repeats: it never acts on the card.
+    if (e.key === 'Tab') {
+      e.preventDefault(); // one control, and focus stays in the card
+      if (!done) setStill(true);
+      button.current?.focus();
+      return;
+    }
+    // A key held down from the screen before, a modifier, a shortcut or a browser key:
+    // never acts on the card, and is left to the browser.
     if (e.repeat) {
       e.preventDefault();
       return;
     }
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onContinue();
-    } else if (e.key === 'Tab') {
-      e.preventDefault(); // one control, and focus stays in the card
-      if (phase === 'done') button.current?.focus();
-    } else if (phase !== 'done') {
-      e.preventDefault();
-      finish();
-    }
+    if (!isSkipKey(e)) return;
+    e.preventDefault();
+    if (e.key === 'Escape') dismiss();
+    else if (e.key === 'Enter' || e.key === ' ') {
+      if (e.target === button.current) activate();
+      else finish();
+    } else finish();
   };
 
   const on = (beat: ChallengerPhase) => (reached(phase, beat) ? { 'data-on': '' } : {});
@@ -109,7 +135,8 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
       {...(still ? { 'data-still': '' } : {})}
       onKeyDownCapture={onKeyDown}
       onClick={(e) => {
-        if (e.target !== button.current) finish();
+        if (e.target === button.current) activate();
+        else finish();
       }}
     >
       <div className="challenger-card px-frame">
@@ -139,7 +166,7 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
             Now in fighter select.
           </span>
         </p>
-        <button type="button" ref={button} className="btn challenger-continue" onClick={onContinue}>
+        <button type="button" ref={button} className="btn challenger-continue">
           Continue
         </button>
       </div>

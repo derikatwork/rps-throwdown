@@ -3,6 +3,7 @@
 // one-time starter pick, through the choose_starter function. Everything that arrives
 // from the database is checked against the roster before the screens draw it
 // (milestone 5 review, R3): an unknown fighter id is dropped, never drawn.
+import { AccountError, requestFailed } from './errors';
 import type { Backend } from './supabase';
 import { NO_STATS, type PlayerStats } from '../game/progress';
 import { isFighterId, type FighterId } from '../game/roster';
@@ -19,8 +20,7 @@ export type Profile = Readonly<{
   stats: PlayerStats;
 }>;
 
-/** A failure worth showing the player, in a sentence they can act on. */
-export class AccountError extends Error {}
+export { AccountError };
 
 export async function loadProfile(backend: Backend): Promise<Profile | null> {
   const [profile, unlocks, stats] = await Promise.all([
@@ -28,9 +28,9 @@ export async function loadProfile(backend: Backend): Promise<Profile | null> {
     backend.rest.from('unlocks').select('fighter_id'),
     backend.rest.from('stats').select('wins, losses, perfects, finishers, best_streak, current_streak, fighters_beaten').maybeSingle(),
   ]);
-  if (profile.error) throw new AccountError(`Couldn't load your profile: ${profile.error.message}`);
-  if (unlocks.error) throw new AccountError(`Couldn't load your fighters: ${unlocks.error.message}`);
-  if (stats.error) throw new AccountError(`Couldn't load your record: ${stats.error.message}`);
+  if (profile.error) throw requestFailed("Couldn't load your profile", profile.error);
+  if (unlocks.error) throw requestFailed("Couldn't load your fighters", unlocks.error);
+  if (stats.error) throw requestFailed("Couldn't load your record", stats.error);
   const row = profile.data as { id: string; handle: string; starter_id: string | null; created_at: string } | null;
   if (!row) return null;
   const unlocked = (unlocks.data as { fighter_id: unknown }[]).map((u) => u.fighter_id).filter(isFighterId);
@@ -45,7 +45,7 @@ export async function loadProfile(backend: Backend): Promise<Profile | null> {
 }
 
 /** A count from the database, or 0 for anything that isn't a whole number of at least 0. */
-const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
+export const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
 
 /** The stats row, or no record at all for a player who hasn't finished a match. */
 export function toStats(row: unknown): PlayerStats {
@@ -68,7 +68,7 @@ export async function chooseStarter(backend: Backend, fighterId: FighterId): Pro
   if (!error) return;
   if (error.message === 'starter_already_chosen') throw new AccountError('You have already picked your starter.');
   if (error.message === 'not_a_starter') throw new AccountError('Pick Rei, Nok or Ji-woo.');
-  throw new AccountError(`Couldn't save your pick: ${error.message}`);
+  throw requestFailed("Couldn't save your pick", error);
 }
 
 /* ---------------------------------------------------------------- handles */
@@ -86,7 +86,7 @@ export function handleFormatOk(handle: string): boolean {
 export async function handleStatus(backend: Backend, handle: string): Promise<HandleStatus> {
   if (!handleFormatOk(handle)) return 'format';
   const { data, error } = await backend.rest.rpc('handle_status', { p_handle: handle });
-  if (error) throw new AccountError(`Couldn't check that handle: ${error.message}`);
+  if (error) throw requestFailed("Couldn't check that handle", error);
   return data === 'ok' || data === 'blocked' || data === 'taken' ? data : 'format';
 }
 

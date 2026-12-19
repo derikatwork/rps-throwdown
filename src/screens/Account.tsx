@@ -1,11 +1,23 @@
 // The account page at /account (SPEC.md, "The account page"): who the player is, their
 // record, the roster and how close each locked fighter is, a record per fighter, the
 // last ten matches, and the account's controls.
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { ROSTER, entryById, findEntry } from '../fighters';
 import { winRate } from '../game/progress';
-import { changeHandle, deleteAccount, loadAccountPage, type AccountPage } from '../lib/account';
+import {
+  CODE_LENGTH,
+  CodeExpired,
+  HANDLE_HOLD_DAYS,
+  HandleChanged,
+  changeHandle,
+  confirmDeletionCode,
+  deleteAccount,
+  loadAccountPage,
+  sendDeletionCode,
+  type AccountPage,
+} from '../lib/account';
 import { MIN_PASSWORD, changePassword } from '../lib/auth';
+import { AccountError, type Field } from '../lib/errors';
 import { HANDLE_RULE, type Profile } from '../lib/profile';
 import type { Backend } from '../lib/supabase';
 import { PixelFighter } from '../pixel/PixelArt';
@@ -16,11 +28,13 @@ import { useFocusHeading } from './useFocusHeading';
 type Props = Readonly<{
   backend: Backend;
   profile: Profile;
-  /** The email the player signs in with, for password managers. */
+  /** The email the player signs in with, for password managers and the deletion code. */
   email: string;
   onBack: () => void;
+  /** Fighter select, from the empty match list (review UX-19). */
+  onPlay: () => void;
   onSignOut: () => void;
-  /** Read the profile again, after a change the page made to it. */
+  /** Read the profile again: after a change the page made, or as the page opens. */
   onChanged: () => Promise<void>;
   onDeleted: () => void;
 }>;
@@ -30,28 +44,70 @@ const date = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
-export function Account({ backend, profile, email, onBack, onSignOut, onChanged, onDeleted }: Props) {
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const PAGE_TITLE = 'Account · Rock Paper Scissors Throwdown';
+
+export function Account({ backend, profile, email, onBack, onPlay, onSignOut, onChanged, onDeleted }: Props) {
   const heading = useFocusHeading<HTMLHeadingElement>();
+  const recordsHeading = useRef<HTMLHeadingElement>(null);
   const [page, setPage] = useState<AccountPage | null>(null);
   const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
+  // Set by Try again: once the page loads, focus moves on to what it brought (review UX-1).
+  const retried = useRef(false);
   const { stats } = profile;
   const starter = profile.starterId ? entryById(profile.starterId) : null;
   const owned = new Set<string>(profile.unlocked);
   const rate = winRate(stats);
 
+  // The page has its own address, so its own title (review UX-11).
+  useEffect(() => {
+    const before = document.title;
+    document.title = PAGE_TITLE;
+    return () => {
+      document.title = before;
+    };
+  }, []);
+
+  // The record and the roster come from the profile loaded at sign-in. Read it again as the
+  // page opens, so they agree with the matches below, which are read now (review DEV-5).
+  useEffect(() => {
+    void onChanged();
+  }, [onChanged]);
+
+  // Read the matches again whenever the record changes, such as after that read.
+  const statsKey = JSON.stringify(stats);
   useEffect(() => {
     let current = true;
-    setLoadError('');
+    setLoading(true);
     loadAccountPage(backend).then(
-      (p) => current && setPage(p),
-      (e: unknown) => current && setLoadError(e instanceof Error ? e.message : String(e)),
+      (p) => {
+        if (!current) return;
+        setPage(p);
+        setLoadError('');
+        setLoading(false);
+        if (retried.current) recordsHeading.current?.focus({ preventScroll: true });
+        retried.current = false;
+      },
+      (e: unknown) => {
+        if (!current) return;
+        setLoadError(messageOf(e));
+        setLoading(false);
+      },
     );
     return () => {
       current = false;
     };
-    // The profile's record changes after a match: read the page again with it.
-  }, [backend, attempt, stats]);
+  }, [backend, attempt, statsKey]);
+
+  const retry = () => {
+    if (loading) return;
+    retried.current = true;
+    void onChanged();
+    setAttempt((n) => n + 1);
+  };
 
   return (
     <main className="screen account">
@@ -62,9 +118,11 @@ export function Account({ backend, profile, email, onBack, onSignOut, onChanged,
       </div>
       <header className="account-head">
         <div className="account-id">
-          <p className="eyebrow">Your account</p>
+          {/* "Your account" is part of the heading, so arriving announces the page, not just a name. */}
           <h1 className="screen-title account-handle" ref={heading} tabIndex={-1}>
-            {profile.handle}
+            <span className="eyebrow">Your account</span>
+            <span className="sr-only">: </span>
+            <span className="account-handle-name">{profile.handle}</span>
           </h1>
           <p className="account-since">
             Member since <time dateTime={profile.createdAt}>{date(profile.createdAt)}</time>
@@ -107,13 +165,14 @@ export function Account({ backend, profile, email, onBack, onSignOut, onChanged,
           <p className="login-note login-note--error" role="alert">
             {loadError}
           </p>
-          <button type="button" className="btn btn--ghost btn--small" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
+          {/* Stays in place while it works, so focus isn't dropped (review UX-1). */}
+          <button type="button" className="btn btn--ghost btn--small" aria-disabled={loading || undefined} onClick={retry}>
+            {loading ? 'Trying…' : 'Try again'}
           </button>
         </div>
       ) : null}
 
-      <Section id="fighters" title="Fighter records">
+      <Section id="fighters" title="Fighter records" headingRef={recordsHeading}>
         {page ? (
           <table className="account-table">
             <thead>
@@ -146,7 +205,12 @@ export function Account({ backend, profile, email, onBack, onSignOut, onChanged,
       <Section id="recent" title="Recent matches">
         {page ? (
           page.recent.length === 0 ? (
-            <p className="account-empty">No ranked matches yet.</p>
+            <div className="account-empty-state">
+              <p className="account-empty">No ranked matches yet.</p>
+              <button type="button" className="btn btn--small" onClick={onPlay}>
+                Play ranked
+              </button>
+            </div>
           ) : (
             <ol className="account-matches">
               {page.recent.map((m) => (
@@ -182,7 +246,7 @@ export function Account({ backend, profile, email, onBack, onSignOut, onChanged,
               Sign out
             </button>
           </div>
-          <DeleteForm backend={backend} handle={profile.handle} email={email} onDeleted={onDeleted} />
+          <DeleteForm backend={backend} handle={profile.handle} email={email} onChanged={onChanged} onDeleted={onDeleted} />
         </div>
       </Section>
 
@@ -193,11 +257,11 @@ export function Account({ backend, profile, email, onBack, onSignOut, onChanged,
   );
 }
 
-function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: ReactNode }) {
+function Section({ id, title, note, headingRef, children }: { id: string; title: string; note?: string; headingRef?: RefObject<HTMLHeadingElement | null>; children: ReactNode }) {
   return (
     <section className="account-section" aria-labelledby={`account-${id}`}>
       <div className="account-section-head">
-        <h2 id={`account-${id}`} className="account-section-title">
+        <h2 id={`account-${id}`} className="account-section-title" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
           {title}
         </h2>
         {note ? <p className="account-section-note">{note}</p> : null}
@@ -216,31 +280,76 @@ function Stat({ term, value }: { term: string; value: number | string }) {
   );
 }
 
-/** A form's busy flag, its error and its success note, cleared as a new try starts. */
+/** A form field a failure can be about: the lib's fields, and the repeated new password. */
+type FormField = Field | 'again';
+
+/** A failure on one form, and the field it is about, if any. */
+type FormError = Readonly<{ message: string; field?: FormField }>;
+
+/**
+ * A form's busy flag, its error and its success note, cleared as a new try starts. The
+ * submit button stays focusable while busy (aria-disabled, never disabled), so focus is
+ * never dropped to the page; a failure about one field marks it and moves focus to it
+ * (review UX-1, UX-9).
+ */
 function useFormState() {
+  const errorId = useId();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<FormError | null>(null);
   const [done, setDone] = useState('');
+  const inputs = useRef(new Map<FormField, HTMLInputElement>());
+  const [focusOn, setFocusOn] = useState<Readonly<{ field: FormField }> | null>(null);
+  useEffect(() => {
+    if (focusOn) inputs.current.get(focusOn.field)?.focus();
+  }, [focusOn]);
+
+  const fail = (message: string, field?: FormField) => {
+    setDone('');
+    setError({ message, field });
+    if (field) setFocusOn({ field });
+  };
   const run = async (work: () => Promise<string>) => {
+    if (busy) return;
     setBusy(true);
-    setError('');
+    setError(null);
     setDone('');
     try {
       setDone(await work());
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      fail(messageOf(e), e instanceof FieldProblem || e instanceof AccountError ? e.field : undefined);
     } finally {
       setBusy(false);
     }
   };
-  return { busy, error, done, run };
+  /** An input's ref and ARIA: marked invalid, and described by the error, when it's at fault. */
+  const field = (name: FormField, hintId?: string) => {
+    const atFault = error?.field === name;
+    return {
+      ref: (el: HTMLInputElement | null) => {
+        if (el) inputs.current.set(name, el);
+        else inputs.current.delete(name);
+      },
+      'aria-invalid': atFault ? true : undefined,
+      'aria-describedby': [hintId, atFault ? errorId : null].filter(Boolean).join(' ') || undefined,
+    };
+  };
+  return { busy, error, done, run, fail, field, errorId };
 }
 
-function Notes({ error, done }: { error: string; done: string }) {
+/** A failure the page finds itself, about one field. */
+class FieldProblem extends Error {
+  readonly field: FormField;
+  constructor(message: string, field: FormField) {
+    super(message);
+    this.field = field;
+  }
+}
+
+function Notes({ errorId, error, done }: { errorId: string; error: FormError | null; done: string }) {
   return (
     <>
-      <p className="login-note login-note--error" role="alert">
-        {error}
+      <p id={errorId} className="login-note login-note--error" role="alert">
+        {error?.message ?? ''}
       </p>
       <p className="login-note" role="status">
         {done}
@@ -252,11 +361,14 @@ function Notes({ error, done }: { error: string; done: string }) {
 function HandleForm({ backend, handle, onChanged }: { backend: Backend; handle: string; onChanged: () => Promise<void> }) {
   const id = useId();
   const [value, setValue] = useState(handle);
-  const { busy, error, done, run } = useFormState();
+  const { busy, error, done, run, field, errorId } = useFormState();
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // Trimmed first, then checked: no maxLength on the field, which would count the
+    // spaces and cut a pasted handle short (review UX-12).
     const next = value.trim();
     void run(async () => {
+      if (next === handle) throw new FieldProblem("That's your handle already.", 'handle');
       await changeHandle(backend, next);
       await onChanged();
       return `Your handle is now ${next}.`;
@@ -275,21 +387,19 @@ function HandleForm({ backend, handle, onChanged }: { backend: Backend; handle: 
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          maxLength={16}
           required
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          aria-describedby={`${id}-hint`}
-          aria-invalid={error ? true : undefined}
+          {...field('handle', `${id}-hint`)}
         />
         <small id={`${id}-hint`} className="field-hint">
-          {HANDLE_RULE}. Your old handle is freed for anyone to take.
+          {HANDLE_RULE}. Your old handle is kept for you for {HANDLE_HOLD_DAYS} days, then anyone can take it.
         </small>
       </label>
-      <button type="submit" className="btn" disabled={busy || value.trim() === handle}>
+      <button type="submit" className="btn" aria-disabled={busy || undefined}>
         {busy ? 'Saving…' : 'Save handle'}
       </button>
-      <Notes error={error} done={done} />
+      <Notes errorId={errorId} error={error} done={done} />
     </form>
   );
 }
@@ -299,11 +409,11 @@ function PasswordForm({ backend, email }: { backend: Backend; email: string }) {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
-  const { busy, error, done, run } = useFormState();
+  const { busy, error, done, run, field, errorId } = useFormState();
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void run(async () => {
-      if (next !== again) throw new Error("The new passwords don't match.");
+      if (next && next !== again) throw new FieldProblem("The new passwords don't match.", 'again');
       await changePassword(backend, current, next);
       setCurrent('');
       setNext('');
@@ -326,11 +436,8 @@ function PasswordForm({ backend, email }: { backend: Backend; email: string }) {
           autoComplete="current-password"
           value={current}
           onChange={(e) => setCurrent(e.target.value)}
-          aria-describedby={`${id}-current-hint`}
+          {...field('current')}
         />
-        <small id={`${id}-current-hint`} className="field-hint">
-          Not needed if you signed in with an email link.
-        </small>
       </label>
       <label className="field" htmlFor={`${id}-new`}>
         <span>New password</span>
@@ -342,7 +449,7 @@ function PasswordForm({ backend, email }: { backend: Backend; email: string }) {
           required
           value={next}
           onChange={(e) => setNext(e.target.value)}
-          aria-describedby={`${id}-new-hint`}
+          {...field('password', `${id}-new-hint`)}
         />
         <small id={`${id}-new-hint`} className="field-hint">
           At least {MIN_PASSWORD} characters.
@@ -350,50 +457,102 @@ function PasswordForm({ backend, email }: { backend: Backend; email: string }) {
       </label>
       <label className="field" htmlFor={`${id}-again`}>
         <span>New password again</span>
-        <input id={`${id}-again`} type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} />
+        <input id={`${id}-again`} type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} {...field('again')} />
       </label>
-      <button type="submit" className="btn" disabled={busy || !next || !again}>
+      <button type="submit" className="btn" aria-disabled={busy || undefined}>
         {busy ? 'Saving…' : 'Change password'}
       </button>
-      <Notes error={error} done={done} />
+      <Notes errorId={errorId} error={error} done={done} />
     </form>
   );
 }
 
-function DeleteForm({ backend, handle, email, onDeleted }: { backend: Backend; handle: string; email: string; onDeleted: () => void }) {
+/** Whether a typed confirmation is the handle but for capitals or spaces (review UX-9). */
+export function nearlyHandle(typed: string, handle: string): boolean {
+  return typed !== handle && typed.trim().toLowerCase() === handle.toLowerCase();
+}
+
+/**
+ * Deleting takes a code emailed to the account's address, which a browser left signed in
+ * can't supply (review SEC-1), and the handle typed exactly. The code is checked once: a
+ * retry after the handle changed elsewhere (review QA-8) reuses that proof.
+ */
+function DeleteForm({ backend, handle, email, onChanged, onDeleted }: { backend: Backend; handle: string; email: string; onChanged: () => Promise<void>; onDeleted: () => void }) {
   const id = useId();
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
   const [typed, setTyped] = useState('');
-  const { busy, error, run } = useFormState();
+  const [sent, setSent] = useState(false);
+  const proven = useRef(false);
+  const { busy, error, done, run, field, errorId } = useFormState();
+  const near = nearlyHandle(typed, handle);
+
+  const send = () =>
+    void run(async () => {
+      await sendDeletionCode(backend, email);
+      proven.current = false;
+      setSent(true);
+      setCode('');
+      return `We sent a ${CODE_LENGTH}-digit code to ${email}. It works for an hour.`;
+    });
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (typed !== handle || !password) return;
     void run(async () => {
-      await deleteAccount(backend, email, password, typed);
+      if (!proven.current) {
+        if (!sent) throw new AccountError('Send yourself a code first: press Send code.');
+        if (!code.trim()) throw new FieldProblem(`Enter the ${CODE_LENGTH}-digit code from the email.`, 'code');
+      }
+      if (typed !== handle) throw new FieldProblem(near ? `Capitals and spaces must match: type ${handle}.` : `Type ${handle} to confirm.`, 'confirm');
+      if (!proven.current) {
+        await confirmDeletionCode(backend, email, code);
+        proven.current = true;
+      }
+      try {
+        await deleteAccount(backend, typed);
+      } catch (err) {
+        if (err instanceof HandleChanged) {
+          setTyped('');
+          await onChanged(); // the label then shows the handle as it is now
+        }
+        if (err instanceof CodeExpired) {
+          proven.current = false;
+          setSent(false);
+          setCode('');
+        }
+        throw err;
+      }
       onDeleted();
       return '';
     });
   };
+
   return (
     <form className="account-form account-form--danger px-frame" onSubmit={submit} noValidate aria-labelledby={`${id}-title`}>
       <h3 id={`${id}-title`} className="account-form-title">
         Delete account
       </h3>
       <p className="field-hint">This deletes your account for good: your handle, your record, your fighters and every match. It can&apos;t be undone.</p>
-      <input className="sr-only" type="email" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />
-      <label className="field" htmlFor={`${id}-password`}>
-        <span>Password</span>
-        <input
-          id={`${id}-password`}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          aria-describedby={`${id}-password-hint`}
-        />
-        <small id={`${id}-password-hint`} className="field-hint">
-          To check it&apos;s you. Forgotten it? Sign in with an email link and set a new one above.
+      <div className="field">
+        <span id={`${id}-send-label`}>Step 1: check it&apos;s you</span>
+        <button type="button" className="btn btn--ghost btn--small" aria-disabled={busy || undefined} onClick={send} aria-describedby={`${id}-send-hint`}>
+          {sent ? 'Send a new code' : 'Send code'}
+        </button>
+        <small id={`${id}-send-hint`} className="field-hint">
+          {sent ? `Sent to ${email}. The code works for an hour.` : `We email a code to ${email}.`}
         </small>
+      </div>
+      <label className="field" htmlFor={`${id}-code`}>
+        <span>Code from the email</span>
+        <input
+          id={`${id}-code`}
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          spellCheck={false}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          {...field('code')}
+        />
       </label>
       <label className="field" htmlFor={`${id}-confirm`}>
         {/* The handle as it is, not in capitals like the label: the server checks it exactly. */}
@@ -408,12 +567,18 @@ function DeleteForm({ backend, handle, email, onDeleted }: { backend: Backend; h
           spellCheck={false}
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
+          {...field('confirm', near ? `${id}-near` : undefined)}
         />
+        {near ? (
+          <small id={`${id}-near`} className="field-hint field-hint--warn">
+            Capitals and spaces must match: type {handle}.
+          </small>
+        ) : null}
       </label>
-      <button type="submit" className="btn btn--danger" disabled={busy || typed !== handle || !password}>
-        {busy ? 'Deleting…' : 'Delete account'}
+      <button type="submit" className="btn btn--danger" aria-disabled={busy || undefined}>
+        {busy ? 'Working…' : 'Delete account'}
       </button>
-      <Notes error={error} done="" />
+      <Notes errorId={errorId} error={error} done={done} />
     </form>
   );
 }

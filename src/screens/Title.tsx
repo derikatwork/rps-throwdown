@@ -1,6 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { HAND_POSES } from '../fighters/rig';
 import { HandIcon } from '../pixel/PixelArt';
-import { useFocusHeading } from './useFocusHeading';
 
 /** The account line at the top of the title screen. Absent when the build has no accounts. */
 export type TitleAccount =
@@ -18,12 +18,18 @@ type Props = Readonly<{
   resume?: TitleResume;
   /** One-off news, such as a match that timed out and counted as a loss. */
   notice?: string;
+  /** Set while unlock cards play over the title: it is out of reach until they close. */
+  held?: boolean;
 }>;
 
-export function Title({ onPlay, account, resume, notice }: Props) {
-  const heading = useFocusHeading<HTMLHeadingElement>();
+export function Title({ onPlay, account, resume, notice, held = false }: Props) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Focus the logo once nothing holds the screen: at once, or as the last card closes.
+  useEffect(() => {
+    if (!held) heading.current?.focus({ preventScroll: true });
+  }, [held]);
   return (
-    <main className="title">
+    <main className="title" inert={held}>
       {account ? <AccountBar account={account} /> : null}
       <div className="title-hands" aria-hidden="true">
         {HAND_POSES.map((pose) => (

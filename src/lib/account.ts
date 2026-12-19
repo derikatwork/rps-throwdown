@@ -4,7 +4,8 @@
 // through database functions that act on the signed-in player alone. Every row is checked
 // before the page draws it, as profile.ts does: an unknown fighter id is dropped.
 import { isFighterId, type FighterId } from '../game/roster';
-import { AccountError, handleFormatOk, handleStatusMessage, type HandleStatus } from './profile';
+import { AccountError, isNetworkFailure, requestFailed } from './errors';
+import { count, handleFormatOk, handleStatusMessage, type HandleStatus } from './profile';
 import type { Backend } from './supabase';
 
 /** Matches played, won and perfect with one fighter. */
@@ -27,8 +28,6 @@ export type AccountPage = Readonly<{ records: readonly FighterRecord[]; recent: 
 
 /** How many matches the page lists, newest first. */
 export const RECENT_MATCHES = 10;
-
-const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : 0);
 
 export function toRecords(rows: unknown): FighterRecord[] {
   if (!Array.isArray(rows)) return [];
@@ -69,40 +68,82 @@ export async function loadAccountPage(backend: Backend): Promise<AccountPage> {
       .order('seq', { ascending: false })
       .limit(RECENT_MATCHES),
   ]);
-  if (records.error) throw new AccountError(`Couldn't load your fighters' records: ${records.error.message}`);
-  if (recent.error) throw new AccountError(`Couldn't load your matches: ${recent.error.message}`);
+  if (records.error) throw requestFailed("Couldn't load your fighters' records", records.error);
+  if (recent.error) throw requestFailed("Couldn't load your matches", recent.error);
   return Object.freeze({ records: Object.freeze(toRecords(records.data)), recent: Object.freeze(toRecent(recent.data)) });
 }
 
-/** A new handle. The server checks the format, the word list and whether it's free. */
+/** How long a player waits between handle changes, and how long a freed handle is held (review SEC-3). */
+export const HANDLE_COOLDOWN = '24 hours';
+export const HANDLE_HOLD_DAYS = 30;
+
+/** A new handle. The server checks the format, the word list, whether it's free and the cool-down. */
 export async function changeHandle(backend: Backend, handle: string): Promise<void> {
-  if (!handleFormatOk(handle)) throw new AccountError(handleStatusMessage('format')!);
+  if (!handleFormatOk(handle)) throw new AccountError(handleStatusMessage('format')!, 'handle');
   const { data, error } = await backend.rest.rpc('change_handle', { p_handle: handle });
-  if (error) throw new AccountError(`Couldn't change your handle: ${error.message}`);
-  const status: HandleStatus = data === 'ok' || data === 'blocked' || data === 'taken' ? data : 'format';
-  const problem = handleStatusMessage(status);
-  if (problem) throw new AccountError(problem);
+  if (error) throw requestFailed("Couldn't change your handle", error);
+  if (data === 'too_soon') throw new AccountError(`You changed your handle less than ${HANDLE_COOLDOWN} ago. Try again later.`, 'handle');
+  if (data === 'ok' || data === 'format' || data === 'blocked' || data === 'taken') {
+    const problem = handleStatusMessage(data satisfies HandleStatus);
+    if (problem) throw new AccountError(problem, 'handle');
+    return;
+  }
+  // An answer this page doesn't know: don't blame the handle (review DEV-7).
+  throw requestFailed("Couldn't change your handle", data);
 }
+
+/** The emailed code's length: supabase/config.jsonc, auth.email.otp_length. */
+export const CODE_LENGTH = 6;
+
+/**
+ * The first step of deleting an account: email a one-time code to the account's address.
+ * Entering it proves the player holds the inbox, which a browser left signed in doesn't
+ * (review SEC-1). It never creates an account.
+ */
+export async function sendDeletionCode(backend: Backend, email: string): Promise<void> {
+  const { error } = await backend.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  if (!error) return;
+  if (error.code === 'over_email_send_rate_limit' || /rate limit|too many|seconds/i.test(error.message)) {
+    throw new AccountError('A code was sent a moment ago. Wait a minute, then send another.');
+  }
+  throw requestFailed("Couldn't send the code", error);
+}
+
+/** Thrown when the typed handle no longer matches: the handle changed somewhere else. */
+export class HandleChanged extends AccountError {}
+
+/**
+ * The second step: check the emailed code. It signs this browser in afresh from the inbox,
+ * which the server accepts as proof for 10 minutes. Checked once: a code works only once,
+ * so a retry after a changed handle doesn't need another.
+ */
+export async function confirmDeletionCode(backend: Backend, email: string, code: string): Promise<void> {
+  const token = code.replace(/\s/g, '');
+  if (!new RegExp(`^\\d{${CODE_LENGTH}}$`).test(token)) throw new AccountError(`Enter the ${CODE_LENGTH}-digit code from the email.`, 'code');
+  const { error } = await backend.auth.verifyOtp({ email, token, type: 'email' });
+  if (!error) return;
+  if (isNetworkFailure(error)) throw requestFailed("Couldn't check the code", error);
+  console.error("Couldn't check the code:", error);
+  throw new AccountError("That code isn't right, or it has expired. Check the newest email, or send a new code.", 'code');
+}
+
+/** Thrown when the inbox proof is more than 10 minutes old: the player needs a new code. */
+export class CodeExpired extends AccountError {}
 
 /**
  * Delete the account and everything in it: the profile, the record, the fighters, every
- * match and any match still being played. The server takes a fresh sign-in (review R1),
- * so this signs in again with the password first; it also checks the typed handle. Then
- * it removes the sign-in, so the session this browser holds is dead; it is cleared here.
+ * match and any match still being played. The server deletes only for an inbox sign-in
+ * from the last 10 minutes (confirmDeletionCode), and checks the typed handle. The deletion
+ * removes every sign-in, so the session this browser holds is dead; its copy is cleared here.
  */
-export async function deleteAccount(backend: Backend, email: string, password: string, typedHandle: string): Promise<void> {
-  if (!password) throw new AccountError('Enter your password.');
-  const signIn = await backend.auth.signInWithPassword({ email, password });
-  if (signIn.error) {
-    if (/invalid login credentials/i.test(signIn.error.message)) throw new AccountError("That isn't your password.");
-    throw new AccountError(`Couldn't check your password: ${signIn.error.message}`);
-  }
+export async function deleteAccount(backend: Backend, typedHandle: string): Promise<void> {
   const { error } = await backend.rest.rpc('delete_account', { p_confirm: typedHandle });
   if (error) {
-    if (error.message === 'confirmation_mismatch') throw new AccountError('Type your handle exactly as it appears to confirm.');
-    if (error.message === 'sign_in_again') throw new AccountError('Sign in again, then delete your account.');
-    throw new AccountError(`Couldn't delete your account: ${error.message}`);
+    if (error.message === 'confirmation_mismatch') throw new HandleChanged('Your handle changed since this page opened. Type the handle shown now to confirm.', 'confirm');
+    if (error.message === 'sign_in_again') throw new CodeExpired('That code has expired. Send a new one.', 'code');
+    throw requestFailed("Couldn't delete your account", error);
   }
-  // The server has already ended the session: only this browser's copy is left to clear.
+  // Signing out asks the server too, which answers that the user is gone (review DEV-11);
+  // auth-js clears the browser's copy of the session on that answer.
   await backend.auth.signOut({ scope: 'local' });
 }

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { MatchResult } from '../game/engine';
-import { findEntry } from '../fighters';
 import type { RosterEntry } from '../fighters/rig';
 import { PixelFighter } from '../pixel/PixelArt';
-import { NewChallenger } from './NewChallenger';
+import { useCardQueue } from './CardQueue';
 import { StageBox } from './StageBox';
 
 type ResultProps = Readonly<{
@@ -18,19 +17,18 @@ type ResultProps = Readonly<{
   saveNote?: string;
   /** Fighters this match unlocked, in roster order: a NEW CHALLENGER card for each, first. */
   unlocked?: readonly string[];
+  /** A card the player closed. */
+  onCardSeen?: (fighterId: string) => void;
   /** A guest's first win: invite them to sign up, once (SPEC.md, "Accounts and data"). */
   signUpPrompt?: Readonly<{ onSignUp: () => void; onDismiss: () => void }>;
 }>;
 
-export function Result({ result, player, opponent, opponentHandle, onRematch, onSelect, onTitle, saveNote, unlocked, signUpPrompt }: ResultProps) {
+export function Result({ result, player, opponent, opponentHandle, onRematch, onSelect, onTitle, saveNote, unlocked, onCardSeen, signUpPrompt }: ResultProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const won = result.result === 'win';
   const winner = won ? player : opponent;
   // The unlock cards hold the screen, one fighter at a time, before anything else.
-  const [cards] = useState(() => (unlocked ?? []).map((id) => findEntry(id)).filter((e): e is RosterEntry => e !== undefined));
-  const [shown, setShown] = useState(0);
-  const card = cards[shown];
-  const holding = card !== undefined;
+  const { cards, holding, finished, overlay } = useCardQueue(unlocked, onCardSeen);
   // Focus the heading once nothing holds the screen: at once, or as the last card closes.
   useEffect(() => {
     if (!holding) heading.current?.focus({ preventScroll: true });
@@ -57,6 +55,8 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
           </div>
         </header>
         {saveNote ? <p className="result-save">{saveNote}</p> : null}
+        {/* What the cards announced stays on the screen once they close (review UX-18). */}
+        {cards.length > 0 && finished ? <p className="result-unlocked">Unlocked: {cards.map((e) => e.fighter.name).join(', ')}</p> : null}
         {signUpPrompt ? (
           <aside className="result-prompt px-frame" aria-label="Save your wins">
             <p>Nice win. Guest wins aren't saved: sign up to keep them, climb the leaderboard and earn new fighters.</p>
@@ -85,7 +85,7 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
           </button>
         </div>
       </main>
-      {card ? <NewChallenger key={card.fighter.id} entry={card} count={{ at: shown + 1, of: cards.length }} onContinue={() => setShown((n) => n + 1)} /> : null}
+      {overlay}
     </>
   );
 }
