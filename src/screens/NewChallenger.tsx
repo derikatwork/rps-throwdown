@@ -56,6 +56,19 @@ type Props = Readonly<{
   still?: boolean;
 }>;
 
+/**
+ * Text printed a letter at a time: each letter its own box with its place (--i), so the
+ * print shows whole letters only (review ART-3). The text reads the same to the
+ * accessibility tree as one run.
+ */
+function Letters({ text }: { text: string }) {
+  return [...text].map((c, i) => (
+    <span key={i} style={{ '--i': i } as CSSProperties}>
+      {c}
+    </span>
+  ));
+}
+
 export function NewChallenger({ entry, count, onContinue, still: startStill }: Props) {
   const timeline = challengerTimeline(entry);
   const [still, setStill] = useState(() => startStill ?? prefersReducedMotion());
@@ -156,11 +169,11 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
           </h2>
         </div>
         <p id="challenger-who" className="challenger-who">
-          <b className="challenger-name" style={{ '--chars': f.name.length } as CSSProperties} {...on('name')}>
-            {f.name}
+          <b className="challenger-name" {...on('name')}>
+            <Letters text={f.name} />
           </b>
-          <span className="challenger-art" style={{ '--chars': f.art.length } as CSSProperties} {...on('art')}>
-            {f.art}
+          <span className="challenger-art" {...on('art')}>
+            <Letters text={f.art} />
           </span>
           <span className="challenger-note" {...on('done')}>
             Now in fighter select.

@@ -137,7 +137,7 @@
 .result[data-result='loss'] .result-title { color: var(--bone); text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black); }
 .result-score {
   font-family: var(--font-hud);
-  font-size: 28px;
+  font-size: 32px;
   line-height: 1;
   text-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--black);
 }
@@ -147,7 +147,7 @@
   margin: 0;
   padding: 8px 14px 6px;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 16px;
   text-transform: uppercase;
   color: var(--ink);
   background: var(--signal);
@@ -166,7 +166,7 @@
   .logo .l2 { font-size: 40px; }
   .title-hands .hand-icon { width: 72px; }
   .title-note { font-size: 12px; }
-  .fighter-card-text b { font-size: 14px; }
+  .fighter-card-text b { font-size: 16px; }
   .result-score { font-size: 40px; }
   .result-perfect { font-size: 20px; }
 }
@@ -216,6 +216,10 @@
 }
 .field { display: grid; gap: 8px; font-size: 10px; text-transform: uppercase; color: var(--bone-dim); }
 .field input {
+  /* Fills its column and no more: an input's own width would push a narrow form past a
+     320 px screen (review UX-10). */
+  min-width: 0;
+  width: 100%;
   font: inherit;
   font-size: 12px;
   text-transform: none;
@@ -293,6 +297,9 @@
   .fighter-card--locked:hover, .fighter-card--still:hover { border-color: var(--ink-3); }
 }
 /* What unlocks a fighter, and how far along the player is. */
+/* What a locked fighter needs is the card's key line, so it is body size, not label size
+   (review UX-15). */
+.fighter-card-condition, .fighter-card-progress, .fighter-card-note { font-size: 10px; }
 .fighter-card-condition { color: var(--bone); text-transform: none; }
 .fighter-card-progress { display: grid; gap: 6px; color: var(--signal); }
 .fighter-card-note { color: var(--signal); }
@@ -324,9 +331,9 @@
   inset: 0;
   z-index: 50;
   display: flex;
-  overflow-y: auto;
+  overflow: hidden auto;
   padding: 16px;
-  background: rgb(7 6 11 / 0.88);
+  background: var(--scrim);
   outline: none;
 }
 .challenger-card {
@@ -338,6 +345,8 @@
   padding: 16px;
   text-align: center;
   background: var(--ink-2);
+  /* The stage slides in inside the frame, not across it and the backdrop (review UX-4). */
+  overflow: clip;
 }
 .challenger-count { color: var(--bone-dim); }
 .challenger-stage {
@@ -364,10 +373,15 @@
   right: 0;
   padding: 0.4em 0;
   font-family: var(--font-display);
-  font-size: clamp(14px, 6.2cqw, 34px);
+  font-weight: 400;
+  /* The pixel font is drawn on an 8-pixel grid, so it is sized in whole steps: 16, 24 or
+     32 px, the largest at which its 14 letters and a letter's margin (15 em) fit the stage
+     (review ART-2). */
+  font-size: 16px;
+  font-size: clamp(16px, round(down, 100cqw / 15, 8px), 32px);
   line-height: 1;
   text-transform: uppercase;
-  color: var(--signal);
+  color: var(--signal-light); /* 5.46:1 on the band at every size (review UX-2) */
   text-shadow: var(--px) var(--px) 0 var(--black);
   background: var(--danger-shade);
   border-block: var(--px) solid var(--black);
@@ -379,33 +393,39 @@
   50% { opacity: 1; }
   to { scale: 1; }
 }
-.challenger-who { display: grid; justify-items: center; gap: 10px; }
+/* The name is sized from this column, so it is measured as a container. */
+.challenger-who { display: grid; justify-items: center; gap: 10px; justify-self: stretch; container-type: inline-size; }
 .challenger-name,
-.challenger-art { display: block; clip-path: inset(0 100% 0 0); }
-/* One line, always: the print reveals a letter at a time across a single line. The
-   longest name, Ana Beatriz Vilar, is 17 letters, which fit a 360 px phone at 4.6vw. */
+.challenger-art { display: block; white-space: nowrap; }
+/* One line, always, in the largest 8-px step at which the longest name, Ana Beatriz Vilar
+   (17 letters of 1 em each), fits the column: 12 px on a 320 px phone, 16 on most phones,
+   24 on a desktop. Uppercase, as on every other fighter card (review UX-14). */
 .challenger-name {
   font-family: var(--font-display);
-  font-size: clamp(12px, 4.6vw, 20px);
-  white-space: nowrap;
+  font-weight: 400;
+  font-size: 12px;
+  font-size: clamp(12px, round(down, 100cqi / 17, 8px), 32px);
   line-height: 1.2;
+  text-transform: uppercase;
   color: var(--signal);
   text-shadow: var(--px) var(--px) 0 var(--black);
 }
-.challenger-art { font-size: 10px; color: var(--bone-dim); white-space: nowrap; }
-.challenger-name[data-on],
-.challenger-art[data-on] { clip-path: none; animation: challenger-print calc(var(--chars) * 70ms) steps(var(--chars), end); }
-.challenger-art[data-on] { animation-duration: calc(var(--chars) * 35ms); }
-@keyframes challenger-print {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+.challenger-art { font-size: 10px; color: var(--bone-dim); }
+/* The print: each letter is its own box, shown whole at its turn (--i), so no frame shows a
+   sliver of the next one (review ART-3). Transparent until then, never hidden. */
+.challenger-name > span,
+.challenger-art > span { opacity: 0; }
+.challenger-name[data-on] > span,
+.challenger-art[data-on] > span { opacity: 1; animation: challenger-letter calc((var(--i) + 1) * 70ms) steps(1, end); }
+.challenger-art[data-on] > span { animation-duration: calc((var(--i) + 1) * 35ms); }
+@keyframes challenger-letter {
+  from, to { opacity: 0; }
 }
-.challenger-note { font-size: 9px; line-height: 1.8; color: var(--bone); opacity: 0; }
+.challenger-note { font-size: 10px; line-height: 1.8; color: var(--bone); opacity: 0; }
 .challenger-note[data-on] { opacity: 1; }
 /* Skipped, or reduced motion: the finished card, at once. */
-.challenger[data-still] :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name, .challenger-art) { animation: none; }
+.challenger[data-still] :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name > span, .challenger-art > span) { animation: none; }
 @media (min-width: 700px) and (min-height: 520px) {
-  .challenger-name { font-size: 28px; }
   .challenger-art { font-size: 12px; }
 }
 /* A short screen, such as a phone on its side: the stage beside the words, so the
@@ -414,10 +434,9 @@
   .challenger-card { width: min(100%, 760px); grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; }
   .challenger-stage { grid-column: 1; grid-row: 1 / span 3; }
   .challenger-count, .challenger-who, .challenger-continue { grid-column: 2; }
-  .challenger-name { font-size: clamp(12px, 2vw, 20px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .challenger :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name, .challenger-art) { animation: none; }
+  .challenger :is(.challenger-stage, .challenger-fighter, .challenger-banner, .challenger-name > span, .challenger-art > span) { animation: none; }
 }
 
 /* ---------------------------------------------------------------- account */
@@ -429,9 +448,16 @@
 @media (min-width: 760px) {
   .account-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); justify-items: start; text-align: left; }
 }
-.account-id { display: grid; gap: 10px; min-width: 0; }
-/* A handle is up to 16 characters: it shrinks to fit a phone rather than run off it. */
-.account-handle { font-size: clamp(16px, 6.4vw, 32px); overflow-wrap: anywhere; text-transform: none; }
+.account-id { display: grid; gap: 10px; min-width: 0; justify-self: stretch; container-type: inline-size; }
+/* "Your account" over the handle. The handle is sized from its column, not the screen: the
+   largest 8-px step at which its letters (1 em each, --chars of them, 16 at most) fit on one
+   line, so it never breaks mid-word (review UX-6). Breaking is left only as a last resort. */
+.account-handle { display: grid; gap: 10px; text-transform: none; }
+.account-handle-name {
+  font-size: 16px;
+  font-size: clamp(16px, round(down, 100cqi / var(--chars, 16), 8px), 32px);
+  overflow-wrap: anywhere;
+}
 /* A handle quoted in an uppercase label keeps its own case. */
 .field-literal { font-weight: 400; text-transform: none; color: var(--bone); }
 .account-since { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
@@ -440,12 +466,12 @@
 .account-starter-stage { aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
 .account-section { display: grid; gap: 12px; }
 .account-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding-bottom: 8px; border-bottom: var(--px) solid var(--ink-3); }
-.account-section-title { font-family: var(--font-display); font-weight: 400; font-size: 14px; line-height: 1.2; text-transform: uppercase; color: var(--signal); text-shadow: var(--text-drop); }
+.account-section-title { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; text-transform: uppercase; color: var(--signal); text-shadow: var(--text-drop); }
 .account-section-note { font-size: 10px; color: var(--bone); }
 .account-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .account-stat { display: grid; gap: 8px; padding: 10px 12px; background: var(--ink-2); border: var(--px) solid var(--ink-3); }
 .account-stat dt { font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
-.account-stat dd { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--bone); }
+.account-stat dd { font-family: var(--font-display); font-size: 24px; line-height: 1; color: var(--bone); }
 .account-table { width: 100%; max-width: 640px; border-collapse: collapse; font-size: 10px; line-height: 1.6; }
 .account-table th, .account-table td { padding: 8px 10px; text-align: right; }
 .account-table :is(th, td):first-child { text-align: left; }
@@ -486,32 +512,35 @@
 .account-form-title { font-family: var(--font-display); font-weight: 400; font-size: 12px; line-height: 1.3; text-transform: uppercase; color: var(--bone); }
 .account-form .login-note { text-align: left; }
 .account-form--danger { border-color: var(--danger); }
+/* The one warning that can't be undone is body text, not a hint (review UX-15). */
+.account-warning { font-size: 10px; line-height: 1.8; color: var(--bone); }
 .account-form--danger .account-form-title { color: var(--danger); }
 .btn--danger {
   background: var(--danger);
   color: var(--black);
   box-shadow:
     inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
-    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197,
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-light),
     var(--drop);
 }
 .btn--danger:not([disabled], [aria-disabled='true']):active {
   box-shadow:
     inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
-    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff8197;
+    inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-light);
 }
 @media (hover: hover) {
   .btn--danger:not([disabled], [aria-disabled='true']):hover {
-    background: #ff5c77;
+    background: var(--danger-hover);
     box-shadow:
       inset calc(var(--px) * -2) calc(var(--px) * -2) 0 var(--danger-shade),
-      inset calc(var(--px) * 2) calc(var(--px) * 2) 0 #ff9aac,
+      inset calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--danger-hover-light),
       var(--drop);
   }
 }
 @media (min-width: 700px) and (min-height: 520px) {
-  .account-section-title { font-size: 18px; }
-  .account-stat dd { font-size: 28px; }
+  .account-section-title { font-size: 24px; }
+  .account-stat dd { font-size: 32px; }
+  .fighter-card-condition, .fighter-card-progress, .fighter-card-note { font-size: 12px; }
   .account-table, .account-match { font-size: 12px; }
   .account-table thead th, .account-stat dt { font-size: 10px; }
 }

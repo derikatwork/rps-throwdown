@@ -88,7 +88,7 @@ Eight original fighters, each built on a real martial art. The names and designs
 | Nok Chaiyo | Muay Thai | Rooftop Stadium | Eight Limbs | Ruin of the Ram | Starter, or win 3 matches |
 | Ji-woo Han | Taekwondo | Neon District | Thunder Axe | Storm of Nine | Starter, or win 4 matches |
 | Ana Beatriz Vilar | Capoeira | Beach at Sundown | Ginga Reversal | Wheel of the Moon | Win 5 matches |
-| Mei Lin Fok | Wing Chun | Harbour Loft | Chain Punch | Centerline Collapse | Win a match without losing a round |
+| Mei Lin Fok | Wing Chun | Harbour Loft | Chain Punch | Centerline Collapse | Win a perfect match (no round lost) |
 | Dmitri Volkov | Judo | Tatami Hall | Tenchi Throw | Mountain Falls | Win 3 matches in a row |
 | Ozeki Tetsuya | Sumo | The Dohyo | Tsuppari Wall | Immovable | Land 5 finishers |
 | Ravi Menon | Kalaripayattu | Backwater Temple | Serpent Strike | Coil of the Serpent | Beat every other fighter at least once |
@@ -120,14 +120,14 @@ A new account owns exactly one fighter: you choose Rei, Nok or Ji-woo as your st
 |---|---|
 | Rei, Nok, Ji-woo | The two starters you didn't choose: win 2 matches (Rei), 3 (Nok) or 4 (Ji-woo) |
 | Ana | Win 5 matches |
-| Mei Lin | Win a match without losing a round |
+| Mei Lin | Win a perfect match (no round lost) |
 | Dmitri | Win 3 matches in a row |
 | Tetsuya | Land 5 finishers |
 | Ravi | Beat every other fighter at least once |
 
 Ravi's "every other fighter" means seven different opponents beaten, whichever of your fighters beat them. You never face your own fighter, so a player of one fighter beats the other seven. A player who has unlocked more than one can count a different seven: Nok beating Rei counts, so Ravi can unlock without Ravi ever being beaten (`db/unlocks.test.ts` tests both).
 
-**In fighter select**, a locked fighter stands as a black silhouette on their stage, name hidden, with the condition printed underneath and your progress where it can be counted: "2 of 5 wins", "1 of 3 in a row", "4 of 7 fighters beaten". A guest sees the conditions with "Sign up to earn".
+**In fighter select**, a locked fighter stands as a black silhouette on their stage, name hidden, with the condition printed underneath and your progress where it can be counted: "2 of 5 wins", "1 of 3 in a row", "4 of 7 fighters beaten". A guest sees the conditions with "Sign up to earn", and a **Sign up to earn fighters** button under the cards.
 
 **Unlocks are worked out on the server** after each match, never in the browser. When a match unlocks someone, the result screen holds and plays a **NEW CHALLENGER** card before anything else: the stage slides in, the fighter walks on and strikes a pose, their name and martial art print a letter at a time, and the banner stamps down. Any key or tap shows the finished card, and **Continue** dismisses it. One match can unlock more than one fighter (a perfect third win can unlock Nok, Mei Lin and Dmitri at once), and then each gets a card in turn. The fighter is in fighter select from then on. With reduced motion turned on, the card opens finished.
 
@@ -136,7 +136,7 @@ Ravi's "every other fighter" means seven different opponents beaten, whichever o
 Signed in, the title bar has an **Account** button. The account page, at `/account`, shows:
 
 - **You:** your handle, when you joined, and your starter full-size on their home stage.
-- **Record:** wins, losses, win rate, perfect victories, finishers landed, your current streak and your best.
+- **Record:** wins, losses, win rate, perfect wins, finishers landed, your current streak and your best.
 - **Roster:** all eight fighters, the unlocked ones in colour and the locked ones as silhouettes with their condition and progress, and a count such as "4 of 8 unlocked".
 - **Fighter records:** matches played, won and perfect with each fighter you have unlocked.
 - **Recent matches:** your last 10, newest first: the date, your fighter, the opponent, the result and a PERFECT tag where it applies.

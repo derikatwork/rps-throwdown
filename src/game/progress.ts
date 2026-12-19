@@ -40,7 +40,8 @@ export function unlockCondition(rule: UnlockRule): string {
     case 'totalWins':
       return `Win ${matches(rule.n)}`;
     case 'perfectWins':
-      return `Win ${matches(rule.n)} without losing a round`;
+      // "Perfect" is the word the record, the tag and the progress count use (review UX-14).
+      return `Win ${rule.n === 1 ? 'a perfect match' : `${rule.n} perfect matches`} (no round lost)`;
     case 'winStreak':
       return `Win ${rule.n} matches in a row`;
     case 'finishersLanded':

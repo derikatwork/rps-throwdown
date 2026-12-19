@@ -68,8 +68,36 @@ The raw error goes to the console only (DEV-8).
 - The code: spaces removed, then exactly 6 digits.
 
 ## Design tokens (sprint 5)
-New `--danger`, `--danger-ink`, `--danger-edge` and `--scrim` in `tokens.css` (UX-13, ART-5). The pixel font only at
-8, 10, 12, 16, 20, 24 and 32 px, weight 400 (ART-2, UX-3, UX-15).
+- New in `tokens.css` (UX-13, ART-5): `--danger-light` (the red button's bevel highlight), `--danger-hover` and
+  `--danger-hover-light` (under the pointer), and `--scrim` (`--black` at 88%, behind the card). `--danger` and
+  `--danger-shade` were there already. `src/styles/tokens.test.ts` fails on any colour written out in `screens.css` or
+  `arcade.css`.
+- The banner is `--signal-light` on `--danger-shade`, 5.46:1 (UX-2).
+- The pixel font only at 8, 10, 12, 16 and 20 px, or a multiple of 8 from 24, and weight 400 only (ART-2, UX-3, UX-15).
+  Where a size follows its column, it is `round(down, …, 8px)` between two steps, with a plain step before it for
+  browsers without `round()`. The e2e helper `offGridType` checks every element on the card, select and the account
+  page. Sizes:
+
+  | Text | Phone | From 700×520 |
+  | --- | --- | --- |
+  | Banner | 16, 24 or 32 px: the largest at which 15 em fit the stage | same rule |
+  | Fighter's name on the card | 12 to 32 px: the largest at which 17 em (the longest name) fit the column | same rule |
+  | Martial art, note on the card | 10 px | 12 px (art), 10 px (note) |
+  | Handle on the account page | 16 to 32 px: the largest at which the handle fits its column | same rule |
+  | Section titles | 16 px | 24 px |
+  | Stat values | 24 px | 32 px |
+  | Lock condition, progress, note | 10 px | 12 px |
+  | Name on a fighter card | 12 px | 16 px |
+  | Delete warning | 10 px, `--bone` (its own class, not a hint) | 10 px |
+
+## Copy table (UX-14)
+| Concept | Words | Where |
+| --- | --- | --- |
+| A 3–0 win | "perfect": lock "Win a perfect match (no round lost)" (or "Win 2 perfect matches (no round lost)"); progress "1 of 3 perfect wins"; record "Perfect wins"; fighter records column "Perfect wins"; recent-match tag "Perfect"; result badge "PERFECT" | select, account, result |
+| Who you played | "{your fighter} vs {theirs} (CPU · {handle})" | result, recent matches |
+| A fighter's name on a card | uppercase, as select has always shown it | select, account roster, NEW CHALLENGER |
+| A figure with nothing to count | a dash on screen, read as "No matches yet" | win rate |
+| The way to an account from select | locked cards say "Sign up to earn"; one **Sign up to earn fighters** button under the grid (UX-17) | select, guests only |
 
 ## Architecture and API
 - `src/lib/errors.ts`: `AccountError`, `requestFailed()` and `isNetworkFailure()`. Every lib function throws an

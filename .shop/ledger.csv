@@ -70,4 +70,4 @@ timestamp,work_item,event,stage,severity,category,origin,count,note
 2026-12-19T07:38:59,WI-001,finding,artist,Low,accessibility,pre-existing,1,ART-6 locked silhouettes under 3:1 on four stages (Ji-woo 1.19:1)
 2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-7 StageBox draws stages and sprites at non-integer scales; phone roster drops pixels
 2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-8 idle-breath transform resamples the lead arm
-2026-12-19T07:41:05,WI-002,gate_passed,2,,,,1,design.md written: delete by emailed code; history guard; unseen-card queue; handle hold; rollbacks
+2026-12-19T07:41:05,WI-002,gate_pass,gate2,,,,0,design.md written: delete by emailed code; history guard; unseen-card queue; handle hold; rollbacks

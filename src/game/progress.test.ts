@@ -12,7 +12,7 @@ describe('unlockCondition', () => {
       nok: 'Win 3 matches',
       jiwoo: 'Win 4 matches',
       ana: 'Win 5 matches',
-      meilin: 'Win a match without losing a round',
+      meilin: 'Win a perfect match (no round lost)',
       dmitri: 'Win 3 matches in a row',
       tetsuya: 'Land 5 finishers',
       ravi: 'Beat every other fighter at least once',
@@ -21,7 +21,7 @@ describe('unlockCondition', () => {
 
   it('reads well at other counts', () => {
     expect(unlockCondition({ kind: 'totalWins', n: 1 })).toBe('Win a match');
-    expect(unlockCondition({ kind: 'perfectWins', n: 2 })).toBe('Win 2 matches without losing a round');
+    expect(unlockCondition({ kind: 'perfectWins', n: 2 })).toBe('Win 2 perfect matches (no round lost)');
     expect(unlockCondition({ kind: 'finishersLanded', n: 1 })).toBe('Land a finisher');
   });
 });

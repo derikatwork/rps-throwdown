@@ -378,6 +378,7 @@ export function App() {
           available={signedIn ? signedIn.profile.unlocked : accountsOn ? STARTER_IDS : undefined}
           lockFor={signedIn ? (entry) => playerLock(entry, signedIn.profile.stats) : accountsOn ? guestLock : undefined}
           note={signedIn ? `Ranked: your matches count for ${signedIn.profile.handle}.` : accountsOn ? 'Guest: matches are unranked and not saved.' : undefined}
+          onSignUp={!signedIn && accountsOn ? () => setScreen({ name: 'login', mode: 'signUp' }) : undefined}
           onPick={(id) => pick(id)}
           onBack={() => setScreen({ name: 'title' })}
         />

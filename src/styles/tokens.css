@@ -6,6 +6,7 @@
   --ink-2: #221a33;
   --ink-3: #2e2445;
   --black: #07060b;
+  --scrim: rgb(7 6 11 / 0.88); /* --black at 88%, behind a card over the screen */
 
   /* chrome */
   --bone: #f2ebdc;
@@ -18,7 +19,10 @@
   --signal-light: #ffe680;
   --signal-shade: #c98a12;
   --danger: #ff3355;        /* hot red: damage, losses */
-  --danger-shade: #b3163a;
+  --danger-shade: #b3163a;  /* bevel shadow on red buttons; the NEW CHALLENGER band */
+  --danger-light: #ff8197;  /* bevel highlight on red buttons */
+  --danger-hover: #ff5c77;  /* a red button under the pointer */
+  --danger-hover-light: #ff9aac;
   --cool: #37e2d5;          /* focus rings */
 
   /* type: one pixel face for everything, as the 16-bit games had */

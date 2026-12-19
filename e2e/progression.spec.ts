@@ -10,10 +10,12 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import { asService, deleteCreated, serviceKey, signUp as createPlayer, sql } from '../db/support';
 import { MOVE_NAME, type Move } from '../src/game/types';
 import { codeIn, linkIn, mailIds, needStack, newAccount, nextMail, pickStarter, session, signUp, type Account } from './accounts';
-import { press, watch } from './helpers';
+import { offGridType, press, watch } from './helpers';
 import { STACK } from './stack';
 
 const card = (page: Page) => page.getByRole('dialog', { name: 'New challenger' });
+const SHORT_NAMES = ['Rei', 'Nok', 'Ji-woo', 'Ana', 'Mei Lin', 'Dmitri', 'Tetsuya', 'Ravi'];
+const size = (s: { width: number; height: number }) => `${s.width}×${s.height}`;
 
 /**
  * A finished card ignores presses for CHALLENGER_GUARD_MS (400 ms) after it finishes, so a
@@ -181,6 +183,49 @@ test.describe('the NEW CHALLENGER card', () => {
     );
     expect(animations).toBe(0);
   });
+
+  test('the finished card sets its type on the pixel grid and every name on one line, at every size', async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const s of [page.viewportSize()!, { width: 320, height: 568 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(s);
+      for (const who of SHORT_NAMES) {
+        await openCard(page, info, who);
+        const open = card(page);
+        await expect(open).toHaveAttribute('data-phase', 'done');
+        // Sizes in the font's steps and weight 400 only (review ART-2, UX-3).
+        expect(await offGridType(open), `${who} at ${size(s)}`).toEqual([]);
+        const fit = await open.evaluate((el) => {
+          const column = el.querySelector('.challenger-who')!.getBoundingClientRect();
+          const name = el.querySelector('.challenger-name')!;
+          const box = name.getBoundingClientRect();
+          return {
+            inside: box.left >= column.left - 0.5 && box.right <= column.right + 0.5,
+            sideways: el.scrollWidth - el.clientWidth,
+            // Uppercase, as on every other fighter card (review UX-14).
+            casing: getComputedStyle(name).textTransform,
+          };
+        });
+        expect(fit, `${who} at ${size(s)}`).toEqual({ inside: true, sideways: 0, casing: 'uppercase' });
+        await page.goto('about:blank'); // so the next goto loads the lab afresh
+      }
+    }
+  });
+
+  test("the stage slides in inside the card's frame, and the screen doesn't scroll sideways", async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openCard(page, info, 'Ana');
+    // A frame of the slide, held: the stage half way in from the right (review UX-4).
+    const held = await card(page).evaluate((el) => {
+      const stage = el.querySelector<HTMLElement>('.challenger-stage')!;
+      stage.style.translate = '55% 0';
+      return {
+        sideways: el.scrollWidth - el.clientWidth,
+        overflowX: getComputedStyle(el).overflowX,
+        card: getComputedStyle(el.querySelector('.challenger-card')!).overflow,
+      };
+    });
+    expect(held).toEqual({ sideways: 0, overflowX: 'hidden', card: 'clip' });
+  });
 });
 
 /* ------------------------------------------------------------ with the stack */
@@ -270,8 +315,11 @@ test.describe('progression and the account page', () => {
     const nok = page.locator('.fighter-card--locked[data-fighter="nok"]');
     await expect(nok).toContainText('Win 3 matches');
     await expect(nok).toContainText('2 of 3 wins');
-    await expect(page.locator('.fighter-card--locked[data-fighter="meilin"]')).toContainText('Win a match without losing a round');
+    await expect(page.locator('.fighter-card--locked[data-fighter="meilin"]')).toContainText('Win a perfect match (no round lost)');
     await expect(page.locator('.fighter-card--locked[data-fighter="dmitri"]')).toContainText('2 of 3 in a row');
+    expect(await offGridType(page.locator('main'))).toEqual([]);
+    // Signed in, there's nothing to sign up for.
+    await expect(page.getByRole('button', { name: 'Sign up to earn fighters' })).toHaveCount(0);
 
     await press(page.getByRole('button', { name: /Rei Tamura/ }), info);
     await expect(page.locator('.hud-mode')).toHaveText('Ranked');
@@ -301,6 +349,8 @@ test.describe('progression and the account page', () => {
     await expect(result.getByRole('heading', { level: 1 })).toHaveText('Victory');
     await expect(result.getByRole('heading', { level: 1 })).toBeFocused();
     await expect(result.locator('.result-unlocked')).toHaveText('Unlocked: Nok Chaiyo, Mei Lin Fok, Dmitri Volkov');
+    // A perfect ranked result: score, badge, save line and unlocks, all on the pixel grid.
+    expect(await offGridType(result)).toEqual([]);
     await pause(page);
     await expect(page.locator('main.result')).toBeVisible();
 
@@ -357,7 +407,9 @@ test.describe('progression and the account page', () => {
 
   test('the account page shows the record, the roster, each fighter and the last ten matches', async ({ page, baseURL }, info) => {
     const problems = await watch(page, baseURL!, [STACK.url]);
-    const account = newAccount();
+    // The longest handle there can be, 16 letters, which must fit the heading on one line.
+    const base = newAccount();
+    const account = { ...base, handle: `${base.handle}_WWWWWWWWWWWWWWWW`.slice(0, 16) };
     await signUp(page, info, account);
     await pickStarter(page, info, 'Nok Chaiyo');
     const { userId } = await session(page);
@@ -376,7 +428,7 @@ test.describe('progression and the account page', () => {
     await expect(stat('Wins')).toHaveText('2');
     await expect(stat('Losses')).toHaveText('10');
     await expect(stat('Win rate')).toHaveText('17%');
-    await expect(stat('Perfect victories')).toHaveText('1');
+    await expect(stat('Perfect wins')).toHaveText('1');
     await expect(stat('Finishers landed')).toHaveText('1');
     await expect(stat('Current streak')).toHaveText('1');
     await expect(stat('Best streak')).toHaveText('1');
@@ -401,11 +453,33 @@ test.describe('progression and the account page', () => {
     const recent = page.getByRole('region', { name: 'Recent matches' }).getByRole('listitem');
     await expect(recent).toHaveCount(10);
     await expect(recent.nth(0)).toContainText('Win 3–1');
-    await expect(recent.nth(0)).toContainText('Nok vs Dmitri (IronCrane_47)');
+    await expect(recent.nth(0)).toContainText('Nok vs Dmitri (CPU · IronCrane_47)');
     await expect(recent.nth(1)).toContainText('Loss 1–3');
     await expect(recent.nth(2)).toContainText('Win 3–0');
     await expect(recent.nth(2).locator('.tag-perfect')).toHaveText('Perfect');
     await expect(page.locator('.tag-perfect')).toHaveCount(1);
+
+    // At each size: the type on the pixel grid, the handle on one line, and nothing wider
+    // than the screen, down to 320 px (review ART-2, UX-6, UX-10).
+    const first = page.viewportSize()!;
+    for (const s of [first, { width: 320, height: 640 }, { width: 768, height: 1024 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(s);
+      expect(await offGridType(page.locator('main')), size(s)).toEqual([]);
+      const layout = await page.evaluate(() => {
+        const name = document.querySelector('.account-handle-name')!;
+        const px = (selector: string) => getComputedStyle(document.querySelector(selector)!).fontSize;
+        return {
+          oneLine: name.getBoundingClientRect().height < parseFloat(getComputedStyle(name).fontSize) * 2,
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          // Body size, not label size (review UX-15).
+          keyLines: [px('.fighter-card-condition'), px('.fighter-card-progress')],
+          warning: px('.account-warning'),
+        };
+      });
+      const body = s.width >= 700 && s.height >= 520 ? '12px' : '10px';
+      expect(layout, size(s)).toEqual({ oneLine: true, sideways: 0, keyLines: [body, body], warning: '10px' });
+    }
+    await page.setViewportSize(first);
 
     // The address is the page's own: a reload stays, and Back and Forward move off and on.
     await page.reload();
@@ -431,6 +505,10 @@ test.describe('progression and the account page', () => {
     await signUp(page, info, account);
     await pickStarter(page, info, 'Ji-woo Han');
     await openAccountPage(page, info, account);
+    // No matches yet: the win rate is a dash to see and words to hear (review UX-14).
+    const rate = page.getByRole('region', { name: 'Record' }).locator('.account-stat', { hasText: 'Win rate' }).locator('dd');
+    await expect(rate.locator('[aria-hidden="true"]')).toHaveText('–');
+    await expect(rate.locator('.sr-only')).toHaveText('No matches yet');
 
     const handleForm = page.getByRole('form', { name: 'Change handle' });
     const handleField = handleForm.getByLabel('New handle');

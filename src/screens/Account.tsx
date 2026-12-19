@@ -1,7 +1,7 @@
 // The account page at /account (SPEC.md, "The account page"): who the player is, their
 // record, the roster and how close each locked fighter is, a record per fighter, the
 // last ten matches, and the account's controls.
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { ROSTER, entryById, findEntry } from '../fighters';
 import { winRate } from '../game/progress';
 import {
@@ -122,7 +122,9 @@ export function Account({ backend, profile, email, onBack, onPlay, onSignOut, on
           <h1 className="screen-title account-handle" ref={heading} tabIndex={-1}>
             <span className="eyebrow">Your account</span>
             <span className="sr-only">: </span>
-            <span className="account-handle-name">{profile.handle}</span>
+            <span className="account-handle-name" style={{ '--chars': profile.handle.length } as CSSProperties}>
+              {profile.handle}
+            </span>
           </h1>
           <p className="account-since">
             Member since <time dateTime={profile.createdAt}>{date(profile.createdAt)}</time>
@@ -144,8 +146,8 @@ export function Account({ backend, profile, email, onBack, onPlay, onSignOut, on
         <dl className="account-stats">
           <Stat term="Wins" value={stats.wins} />
           <Stat term="Losses" value={stats.losses} />
-          <Stat term="Win rate" value={rate === null ? '–' : `${rate}%`} />
-          <Stat term="Perfect victories" value={stats.perfects} />
+          <Stat term="Win rate" value={rate === null ? <NoneYet /> : `${rate}%`} />
+          <Stat term="Perfect wins" value={stats.perfects} />
           <Stat term="Finishers landed" value={stats.finishers} />
           <Stat term="Current streak" value={stats.currentStreak} />
           <Stat term="Best streak" value={stats.bestStreak} />
@@ -180,7 +182,7 @@ export function Account({ backend, profile, email, onBack, onPlay, onSignOut, on
                 <th scope="col">Fighter</th>
                 <th scope="col">Played</th>
                 <th scope="col">Won</th>
-                <th scope="col">Perfects</th>
+                <th scope="col">Perfect wins</th>
               </tr>
             </thead>
             <tbody>
@@ -224,7 +226,7 @@ export function Account({ backend, profile, email, onBack, onPlay, onSignOut, on
                     {date(m.playedAt)}
                   </time>
                   <span className="account-match-who">
-                    {findEntry(m.fighterId)?.fighter.shortName} vs {findEntry(m.opponentId)?.fighter.shortName} ({m.opponentHandle})
+                    {findEntry(m.fighterId)?.fighter.shortName} vs {findEntry(m.opponentId)?.fighter.shortName} (CPU · {m.opponentHandle})
                   </span>
                 </li>
               ))}
@@ -271,7 +273,17 @@ function Section({ id, title, note, headingRef, children }: { id: string; title:
   );
 }
 
-function Stat({ term, value }: { term: string; value: number | string }) {
+/** A figure with nothing to count yet: a dash to see, words to hear (review UX-14). */
+function NoneYet() {
+  return (
+    <>
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">No matches yet</span>
+    </>
+  );
+}
+
+function Stat({ term, value }: { term: string; value: ReactNode }) {
   return (
     <div className="account-stat">
       <dt>{term}</dt>
@@ -531,7 +543,7 @@ function DeleteForm({ backend, handle, email, onChanged, onDeleted }: { backend:
       <h3 id={`${id}-title`} className="account-form-title">
         Delete account
       </h3>
-      <p className="field-hint">This deletes your account for good: your handle, your record, your fighters and every match. It can&apos;t be undone.</p>
+      <p className="account-warning">This deletes your account for good: your handle, your record, your fighters and every match. It can&apos;t be undone.</p>
       <div className="field">
         <span id={`${id}-send-label`}>Step 1: check it&apos;s you</span>
         <button type="button" className="btn btn--ghost btn--small" aria-disabled={busy || undefined} onClick={send} aria-describedby={`${id}-send-hint`}>

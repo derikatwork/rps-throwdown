@@ -7,7 +7,7 @@
 // a fake clock so a match takes seconds, not a minute; one plays at real speed to prove
 // the real timers line up.
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { press, startMatch, watch } from './helpers';
+import { offGridType, press, startMatch, watch } from './helpers';
 
 const POSES = ['fist', 'palm', 'fingers'];
 
@@ -237,6 +237,25 @@ test.describe('the roster', () => {
     ravi: 'backwater-temple',
   };
 
+  test('a guest can go from the locked fighters to signing up', async ({ page, baseURL }, info) => {
+    const problems = await watch(page, baseURL!);
+    await page.goto('/');
+    expect(await offGridType(page.locator('main.title'))).toEqual([]);
+    await press(page.getByRole('button', { name: 'Play' }), info);
+    // The locked cards say "Sign up to earn"; one button under them does it (review UX-17).
+    await expect(page.getByRole('button', { name: 'Sign up to earn fighters' })).toHaveCount(1);
+    // What a locked fighter needs is body size: 10 px, 12 px from 700×520 (review UX-15).
+    const { width, height } = page.viewportSize()!;
+    const body = width >= 700 && height >= 520 ? '12px' : '10px';
+    for (const line of ['.fighter-card-condition', '.fighter-card-note']) {
+      expect(await page.locator(line).first().evaluate((el) => getComputedStyle(el).fontSize), line).toBe(body);
+    }
+    await press(page.getByRole('button', { name: 'Sign up to earn fighters' }), info);
+    await expect(page.locator('form').getByRole('button', { name: 'Create account' })).toBeVisible();
+    await expect(page.getByLabel('Handle')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test('shows all eight, lets a guest play the starters, and plays one on their home stage', async ({ page, baseURL }, info) => {
     const problems = await watch(page, baseURL!);
     await page.clock.install();
@@ -249,6 +268,7 @@ test.describe('the roster', () => {
     for (const name of STARTERS) await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible();
     await expect(page.locator('.fighter-card--locked')).toHaveCount(EARNED.length);
     await expect(page.locator('.fighter-card--locked').first()).toContainText('Sign up to earn');
+    expect(await offGridType(page.locator('main'))).toEqual([]);
     for (const name of EARNED) {
       await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0);
       await expect(page.getByText(name)).toHaveCount(0);

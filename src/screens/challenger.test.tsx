@@ -43,8 +43,29 @@ describe('NewChallenger', () => {
     expect(h).toMatch(/aria-modal="true"/);
     expect(h).toMatch(/aria-labelledby="challenger-title"/);
     expect(h).toMatch(/<h2 id="challenger-title"[^>]*><span>New challenger<\/span><\/h2>/);
-    expect(h).toMatch(/id="challenger-who"[^>]*>.*Ravi Menon.*Kalaripayattu/);
+    // The name and art print a letter per box, but read as one run of text.
+    const who = h.slice(h.indexOf('id="challenger-who"')).replace(/<[^>]+>/g, '');
+    expect(who).toMatch(/^[^<]*Ravi MenonKalaripayattu/);
     expect(h).toContain('Unlocked 2 of 3');
+  });
+
+  it('prints whole letters: one box per letter, in order, shown at its turn', () => {
+    const h = html(false);
+    const name = h.match(/<b class="challenger-name"[^>]*>(.*?)<\/b>/)![1]!;
+    const boxes = [...name.matchAll(/<span style="--i:(\d+)">(.)<\/span>/g)];
+    expect(boxes.map((m) => m[2]).join('')).toBe('Ravi Menon');
+    expect(boxes.map((m) => Number(m[1]))).toEqual([...'Ravi Menon'].map((_, i) => i));
+    // A letter is transparent until its turn, never clipped part way (review ART-3).
+    expect(css).toMatch(/\.challenger-name\[data-on\] > span,\s*\.challenger-art\[data-on\] > span \{ opacity: 1; animation: challenger-letter calc\(\(var\(--i\) \+ 1\) \* 70ms\) steps\(1, end\); \}/);
+    expect(css).toMatch(/\.challenger-art\[data-on\] > span \{ animation-duration: calc\(\(var\(--i\) \+ 1\) \* 35ms\); \}/);
+    expect(PRINT_MS).toEqual({ name: 70, art: 35 });
+    expect(css).not.toMatch(/challenger-print|clip-path: inset/);
+  });
+
+  it('fits the longest name on one line at the size its column allows', () => {
+    // The CSS divides the column by 17, the longest name's length: a longer name would run off.
+    const longest = Math.max(...ROSTER.map((e) => e.fighter.name.length));
+    expect(css).toMatch(new RegExp(`\\.challenger-name \\{[^}]*round\\(down, 100cqi / ${longest}, 8px\\)`));
   });
 
   it('starts at the first beat with nothing yet on but the stage, and opens finished when still', () => {

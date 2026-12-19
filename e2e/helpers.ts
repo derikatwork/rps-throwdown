@@ -48,3 +48,29 @@ export async function recordAnimations(page: Page) {
     };
   });
 }
+
+/**
+ * Text set in the pixel font off its grid: a size that isn't one of the documented steps
+ * (8, 10, 12, 16 or 20 px, or a multiple of 8 from 24), a weight the face doesn't have,
+ * which the browser fakes by smearing, or letter spacing that starts letters between
+ * pixels (docs/design/pixel-art.md; review ART-2, UX-3).
+ * Each entry names the element, its text and what is wrong; none means all is on the grid.
+ */
+export async function offGridType(scope: Locator): Promise<string[]> {
+  return scope.evaluate((root) => {
+    const onStep = (px: number) => [8, 10, 12, 16, 20].includes(px) || (px >= 24 && px % 8 === 0);
+    const found: string[] = [];
+    for (const el of [root, ...root.querySelectorAll('*')]) {
+      const own = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== '');
+      if (!own || el.getClientRects().length === 0) continue;
+      const s = getComputedStyle(el);
+      if (!s.fontFamily.includes('Press Start 2P')) continue;
+      const size = parseFloat(s.fontSize);
+      const what = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${el.textContent!.trim().slice(0, 24)}"`;
+      if (!onStep(size)) found.push(`${what}: ${s.fontSize}`);
+      if (s.fontWeight !== '400') found.push(`${what}: weight ${s.fontWeight}`);
+      if (s.letterSpacing !== 'normal' && !Number.isInteger(parseFloat(s.letterSpacing))) found.push(`${what}: spacing ${s.letterSpacing}`);
+    }
+    return found;
+  });
+}

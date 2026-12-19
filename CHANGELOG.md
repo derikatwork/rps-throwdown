@@ -19,6 +19,7 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - Secret scanning with gitleaks in CI and in an optional pre-commit hook (`npm run secrets`, `npm run hooks`).
 - A coverage figure for the unit tests (`npm run coverage`).
 - CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ASSETS, and templates for pull requests and issues.
+- A **Sign up to earn fighters** button under the cards in select, for guests.
 
 ### Changed
 - Deleting an account takes a 6-digit code sent to the account's email, as well as the typed handle.
@@ -29,6 +30,11 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - The local stack's Auth settings match a hosted project's: email confirmations on.
 - Cards a reload interrupted replay over the title. The result screen lists what a match unlocked.
 - Every failure on the account page and sign-in reads as a sentence, and focus goes to the field at fault.
+- One word for a 3–0 win everywhere: "perfect". Mei Lin's condition reads "Win a perfect match (no round lost)",
+  and the account page counts "Perfect wins". Recent matches name the CPU, as the result screen does.
+- The pixel font is set only in its documented steps and at weight 400 on the card, select, the account page, the
+  result and the title, so it no longer blurs or smears. The text under a locked fighter and the delete warning are
+  larger.
 - CI runs the end-to-end tests on the runner, with only the browser in Playwright's image (`npm run e2e:ci` does
   the same locally). Node 22.18 or later is required.
 
@@ -43,6 +49,11 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - A match's deciding throw and the account's deletion at the same moment could deadlock. Both now lock the
   profile first.
 - The built game now ships the pixel font's licence, as the licence requires.
+- The NEW CHALLENGER banner was under 4.5:1 contrast on phones.
+- The card's stage slid across its frame, and a scrollbar flashed as each card opened.
+- The card's name print showed a sliver of the next letter.
+- A long handle broke mid-word in the account page's heading.
+- The account page scrolled sideways on a 320 px screen.
 
 ### Security
 - Deletion requires proof of the account's inbox, checked by the server.

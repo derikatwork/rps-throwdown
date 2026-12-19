@@ -16,9 +16,11 @@ type Props = Readonly<{
   lockFor?: (entry: RosterEntry) => Lock;
   /** A line under the title: who is playing and whether it counts. */
   note?: string;
+  /** For a guest: the way to an account, which is what earns the locked fighters. */
+  onSignUp?: () => void;
 }>;
 
-export function Select({ onPick, onBack, available, lockFor, note }: Props) {
+export function Select({ onPick, onBack, available, lockFor, note, onSignUp }: Props) {
   const heading = useFocusHeading<HTMLHeadingElement>();
   return (
     <main className="screen select">
@@ -43,6 +45,12 @@ export function Select({ onPick, onBack, available, lockFor, note }: Props) {
           );
         })}
       </ul>
+      {/* The locked cards say "Sign up to earn"; this is where that is done (review UX-17). */}
+      {onSignUp ? (
+        <button type="button" className="btn" onClick={onSignUp}>
+          Sign up to earn fighters
+        </button>
+      ) : null}
       <button type="button" className="btn btn--ghost" onClick={onBack}>
         Back
       </button>

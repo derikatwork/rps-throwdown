@@ -57,7 +57,7 @@ button { font: inherit; color: inherit; }
   font-family: var(--font-hud);
   font-size: 8px;
   line-height: 1.8;
-  letter-spacing: 0.1em;
+  letter-spacing: 1px; /* whole pixels, so each letter starts on the grid */
   text-transform: uppercase;
   color: var(--bone-dim);
 }
