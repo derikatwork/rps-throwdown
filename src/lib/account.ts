@@ -123,7 +123,8 @@ export async function confirmDeletionCode(backend: Backend, email: string, code:
   const { error } = await backend.auth.verifyOtp({ email, token, type: 'email' });
   if (!error) return;
   if (isNetworkFailure(error)) throw requestFailed("Couldn't check the code", error);
-  console.error("Couldn't check the code:", error);
+  // A wrong or used code is the player's to fix, not a failure: the browser has already
+  // logged the server's refusal.
   throw new AccountError("That code isn't right, or it has expired. Check the newest email, or send a new code.", 'code');
 }
 

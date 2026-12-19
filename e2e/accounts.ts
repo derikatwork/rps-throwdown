@@ -15,6 +15,11 @@ export const uniqueEmail = () => `e2e-${Date.now().toString(36)}-${Math.random()
 export type Account = { email: string; password: string; handle: string };
 export const newAccount = (): Account => ({ email: uniqueEmail(), password: 'correct-horse-1', handle: uniqueHandle() });
 
+/**
+ * Sign up through the game's own form, then confirm the email from the stack's test mail
+ * server, as a player would: email confirmations are on, as on a hosted project (review
+ * SEC-2), so there is no session until the link is followed.
+ */
 export async function signUp(page: Page, info: TestInfo, account: Account) {
   await page.goto('/');
   await expect(page.getByRole('navigation', { name: 'Account' })).toContainText('Playing as a guest');
@@ -23,7 +28,57 @@ export async function signUp(page: Page, info: TestInfo, account: Account) {
   await page.getByLabel('Password').fill(account.password);
   await page.getByLabel('Handle').fill(account.handle);
   await press(page.locator('form').getByRole('button', { name: 'Create account' }), info);
+  await expect(page.getByRole('status')).toHaveText(`Check ${account.email} for a link to confirm your account, then come back here.`);
+  const confirmation = await nextMail(account.email, /confirm/i);
+  await page.goto(linkIn(confirmation));
   await expect(page.getByRole('heading', { name: 'Pick your starter' })).toBeVisible();
+}
+
+/* ---------------------------------------------------- the stack's test mail server */
+
+export type Mail = Readonly<{ id: string; subject: string; text: string }>;
+
+/** The ids of every email to `email` so far, to tell a new one from them. */
+export async function mailIds(email: string): Promise<Set<string>> {
+  return new Set((await search(email)).map((m) => m.ID));
+}
+
+/**
+ * The first email to `email` whose subject matches, that isn't one of `seen`. Waits for
+ * it: the stack sends mail a moment after the request that asks for it.
+ */
+export async function nextMail(email: string, subject: RegExp, seen: ReadonlySet<string> = new Set()): Promise<Mail> {
+  let found: { ID: string; Subject: string } | undefined;
+  await expect
+    .poll(async () => (found = (await search(email)).find((m) => !seen.has(m.ID) && subject.test(m.Subject))) !== undefined, {
+      timeout: 15_000,
+      message: `an email to ${email} with a subject like ${subject}`,
+    })
+    .toBe(true);
+  const message = (await fetch(`${STACK.mailUrl}/api/v1/message/${found!.ID}`).then((r) => r.json())) as { Text?: string; HTML?: string };
+  return { id: found!.ID, subject: found!.Subject, text: `${message.Text ?? ''}\n${message.HTML ?? ''}` };
+}
+
+/** The Auth link in an email: a confirmation or sign-in link. */
+export function linkIn(mail: Mail): string {
+  const m = /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify\?[^\s"'<>]+/.exec(mail.text);
+  if (!m) throw new Error(`No link in "${mail.subject}"`);
+  return m[0].replace(/&amp;/g, '&');
+}
+
+/** The 6-digit code in a sign-in email (supabase/templates/magic_link.html). */
+export function codeIn(mail: Mail): string {
+  const m = /code:\s*(?:<strong>)?\s*(\d{6})\b/.exec(mail.text);
+  if (!m) throw new Error(`No code in "${mail.subject}"`);
+  return m[1]!;
+}
+
+/** Emails to `email`, newest first. */
+async function search(email: string): Promise<{ ID: string; Subject: string }[]> {
+  const res = (await fetch(`${STACK.mailUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json())) as {
+    messages?: { ID: string; Subject: string }[];
+  };
+  return res.messages ?? [];
 }
 
 export async function pickStarter(page: Page, info: TestInfo, name: string) {

@@ -122,6 +122,7 @@ const created = new Set<string>();
 
 /** Delete every account this test file made, with the service role. */
 export async function deleteCreated(): Promise<void> {
+  if (created.size === 0) return; // and no key needed, for a run without the stack
   const key = serviceKey();
   await Promise.all(
     [...created].map((id) => fetch(`${URL}/auth/v1/admin/users/${id}`, { method: 'DELETE', headers: headers(key, key) }).then((r) => r.body?.cancel())),

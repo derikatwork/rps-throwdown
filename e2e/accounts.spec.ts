@@ -9,7 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { verifyCommitment } from '../src/game/commit';
 import type { Move } from '../src/game/types';
-import { fromConsole, needStack, newAccount, pickStarter, playLive, profile, session, signUp } from './accounts';
+import { fromConsole, linkIn, mailIds, needStack, newAccount, nextMail, pickStarter, playLive, profile, session, signUp } from './accounts';
 import { press, startMatch, watch } from './helpers';
 import { OUTCOMES } from './outcomes';
 import { playOut, startSeeded } from './seeded';
@@ -296,12 +296,10 @@ test.describe('accounts', () => {
 
     await press(page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Sign in' }), info);
     await page.getByLabel('Email').fill(account.email);
+    const seen = await mailIds(account.email);
     await press(page.getByRole('button', { name: 'Email me a sign-in link' }), info);
     await expect(page.getByRole('status').filter({ hasText: /link/i })).toBeVisible();
-
-    let link: string | null = null;
-    await expect.poll(async () => (link = await magicLinkFor(account.email)), { timeout: 15_000 }).not.toBeNull();
-    await page.goto(link!);
+    await page.goto(linkIn(await nextMail(account.email, /sign-in/, seen)));
     await expect(page.getByRole('navigation', { name: 'Account' })).toContainText(`Signed in as ${account.handle}`);
     // The one-time code is gone from the address bar.
     expect(new URL(page.url()).search).toBe('');
@@ -330,14 +328,3 @@ test.describe('guests', () => {
     expect(problems).toEqual([]);
   });
 });
-
-/** The sign-in link in the newest email to `email` in the stack's test mail server, if any. */
-async function magicLinkFor(email: string): Promise<string | null> {
-  const search = await fetch(`${STACK.mailUrl}/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`).then((r) => r.json() as Promise<{ messages?: { ID: string }[] }>);
-  const id = search.messages?.[0]?.ID;
-  if (!id) return null;
-  const message = await fetch(`${STACK.mailUrl}/api/v1/message/${id}`).then((r) => r.json() as Promise<{ Text?: string; HTML?: string }>);
-  const text = `${message.Text ?? ''} ${message.HTML ?? ''}`;
-  const m = /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify\?[^\s"'<>]+/.exec(text);
-  return m ? m[0].replace(/&amp;/g, '&') : null;
-}
