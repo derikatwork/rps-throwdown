@@ -14,7 +14,7 @@ import { HAND_ICONS } from './data/hands';
 import { PIXEL_SOURCE_HASH } from './data/source';
 import { STAGE_PIXELS } from './data/stages';
 import { ARM_FRAMES, decode, type PixelImage } from './format';
-import { HandIcon, PixelFighter, PixelStage, StageLayer } from './PixelArt';
+import { HandIcon, PixelFighter, PixelStage, SILHOUETTE, StageLayer } from './PixelArt';
 
 const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'pixel.css'), 'utf8');
 const COLOUR = /^#[0-9a-f]{6}$/;
@@ -161,6 +161,15 @@ describe('drawing it', () => {
     expect(fighterRules).toContain('.pfig-arms');
     expect(fighterRules).not.toMatch(/transform\s*:/);
     expect(html).not.toContain('--breath-drop');
+  });
+
+  it('draws a locked fighter in black with a rim, and none of their own colours', () => {
+    const html = renderToStaticMarkup(<PixelFighter entry={rei} silhouette />);
+    expect(new Set([...html.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]))).toEqual(new Set([SILHOUETTE.fill, SILHOUETTE.rim]));
+    // A rim in every arm frame of both breath copies, so it follows whichever frame shows.
+    expect(html.match(/class="pfig-rim"/g)).toHaveLength(2 * ARM_FRAMES.length);
+    // Drawn as pixels, not by the rig's brightness filter, which would blacken the rim too.
+    expect(css).toMatch(/\.pfig\.fig--silhouette \.fig-svg \{ filter: none; \}/);
   });
 
   it('hides a locked fighter’s name', () => {

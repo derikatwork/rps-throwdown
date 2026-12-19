@@ -100,6 +100,10 @@ The raw error goes to the console only (DEV-8).
   1× its step, in `steps(1)`, with no part-opacity frames.
 - **Breath (ART-8).** Two copies of the arm, the second translated one sprite pixel down by an SVG attribute,
   swapped with the body's frames by `visibility`.
+- **Locked silhouettes (ART-6, sprint 5c).** Black with a 1-sprite-pixel rim, `#8c84a5` (5.96:1 on black, 15-bit),
+  generated from the body and arm masks (8-neighbour dilation less the shape), per arm frame and breath copy. The
+  rig's `filter: brightness(0)` is off for pixel sprites. `roster.test.ts`: ≥ 95% of each outline's sides at 3:1 on
+  the fighter's own stage, as drawn in a stage box; without the rim all eight fail (Ji-woo 0.5%, Mei Lin 0.3%).
 - **Checks.** `e2e/pixels.ts` hides the stage behind pure green and counts colours that aren't the sprite's:
   every frame of the card's motion for all 8 fighters at 1280×900 and two each at 390×844 and 320×568; every stage
   box on select, the result, the starter pick and the account page at three or four sizes; the arena's breath at

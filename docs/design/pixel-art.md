@@ -38,6 +38,8 @@ The arena shows a frame per state, and CSS swaps frames in whole steps the way s
 
 Only the current hand pose is ever in the DOM, so the markup can't give a pick away before the throw. The end-to-end tests check this.
 
+A locked fighter is drawn in black (`SILHOUETTE` in `src/pixel/PixelArt.tsx`) with a one-pixel rim in `#8c84a5`, 5.96:1 against the black: every pixel that touches the body or the arm, diagonals included. The game works the rim out from the same frames, one for each arm frame in each breath copy, so it follows the frame on show. Black alone vanished on the darker stages (review ART-6). `src/pixel/roster.test.ts` renders each locked fighter on their own stage, where a stage box stands them, and requires 95% of the outline's edge at 3:1.
+
 ### Animated stage layers
 
 Elements marked `data-px` in a stage are left out of the still image and pixelated on their own, keeping their class and timing. `data-px="name"` becomes a `px-name` layer, and `src/pixel/pixel.css` moves it in whole pixels:

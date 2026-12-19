@@ -3,6 +3,9 @@
 
 /* ------------------------------------------------------------ fighters */
 .pfig .fig-svg { aspect-ratio: auto; }
+/* A locked sprite is drawn black with its rim (PixelArt's SILHOUETTE), not by the rig's
+   filter, which would blacken the rim too (review ART-6). */
+.pfig.fig--silhouette .fig-svg { filter: none; }
 
 /* Idle breath: two body frames, and two copies of the arm, the second a pixel lower,
    swapped together with visibility. Nothing on a sprite moves by a CSS transform, which

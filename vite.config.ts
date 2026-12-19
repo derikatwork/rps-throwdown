@@ -117,8 +117,9 @@ export default defineConfig(({ mode }) => {
       // Most of the bundle is the generated pixel art in src/pixel/data: eight fighters and eight
       // stages, about 245 kB raw and 56 kB gzipped, which the select screen shows all at once.
       // Supabase's auth and REST clients add about 140 kB raw and 35 kB gzipped (milestone 7).
-      // The limit sits just above today's size, so a jump still warns.
-      chunkSizeWarningLimit: 760,
+      // The limit sits just above today's size, so a jump still warns. 765 since the locked
+      // silhouettes' rim (review ART-6) took the bundle to 760.0 kB.
+      chunkSizeWarningLimit: 765,
     },
     test: {
       environment: 'node',

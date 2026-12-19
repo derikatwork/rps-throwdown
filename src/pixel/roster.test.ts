@@ -1,11 +1,14 @@
 // Milestone 4's check, measured on the pixel art the game draws: all eight silhouettes are
 // distinct in black, and every fighter is legible on every stage.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ROSTER } from '../fighters';
 import { STAGES } from '../stages';
 import { FIGHTER_SPRITES } from './data/fighters';
 import { STAGE_PIXELS } from './data/stages';
 import { DITHER_CELLS, decode, type FighterSprites, type PixelImage } from './format';
+import { PixelFighter, SILHOUETTE } from './PixelArt';
 
 /** Decodes an image onto a w×h grid of colour indices, -1 where nothing is drawn. */
 function onGrid(img: PixelImage, w: number, h: number): Int32Array {
@@ -137,5 +140,102 @@ describe('every fighter on every stage', () => {
         expect(legibility(fighter.id, stage, placement), `${fighter.id} as ${placement.where}`).toBeGreaterThanOrEqual(0.4);
       }
     }
+  });
+});
+
+/* ---------------------------------------------------- locked, on their own stage */
+
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map(linear) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG contrast ratio of two sRGB hex colours. */
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** Every stage pixel's colour as hex, dithered fills resolved to the colour each pixel shows. */
+function stageHex(id: string): string[] {
+  const st = STAGE_PIXELS[id]!;
+  const grid = onGrid(st.image, st.w, st.h);
+  return Array.from(grid, (fill, i) => {
+    const f = st.fills[fill]!;
+    if (typeof f === 'number') return st.palette[f]!;
+    const [x, y] = [i % st.w, Math.floor(i / st.w)];
+    const on = DITHER_CELLS[f[2]].some(([cx, cy]) => cx === x % 2 && cy === y % 2);
+    return st.palette[on ? f[1] : f[0]]!;
+  });
+}
+
+/**
+ * What a sprite's markup draws in one breath frame, standing at rest: a colour per pixel of
+ * its grid, or null. It reads the paths the game renders (body, then the arm copy for that
+ * frame, rim included), so the test sees what the player sees.
+ */
+function drawn(html: string, s: FighterSprites, breath: 0 | 1): Array<string | null> {
+  const grid = new Array<string | null>(s.w * s.h).fill(null);
+  const paint = (markup: string, dy: number) => {
+    for (const [, d, fill] of markup.matchAll(/<path[^>]*? d="([^"]*)" fill="([^"]+)"/g)) {
+      for (const [, x, y, w, h] of d!.matchAll(/M(-?\d+) (-?\d+)h(\d+)v(\d+)h-\d+z/g)) {
+        for (let j = 0; j < Number(h); j++) {
+          for (let i = 0; i < Number(w); i++) {
+            const [X, Y] = [Number(x) + i, Number(y) + j + dy];
+            if (X >= 0 && Y >= 0 && X < s.w && Y < s.h) grid[Y * s.w + X] = fill!;
+          }
+        }
+      }
+    }
+  };
+  paint(new RegExp(`<g class="pfig-body" data-breath="${breath}">(.*?)</g>`).exec(html)![1]!, 0);
+  const copy = html.split('<g class="pfig-arms"')[breath + 1]!;
+  paint(/<g class="pfig-arm" data-frame="rest">(.*?)<\/g>/.exec(copy)![1]!, breath * s.breathDrop);
+  return grid;
+}
+
+/** Where a stage box stands a fighter on their stage, in stage pixels (screens.css, .stage-box-fighter). */
+const IN_STAGE_BOX = { x0: 129, y0: 68 };
+
+/**
+ * The share of a locked fighter's outline that stands out: of the black pixels' sides that
+ * face something else, those where it is 3:1 against the black (WCAG 1.4.11's bar for a
+ * shape meant to be read), on the fighter's own stage, where select and the account page
+ * show them.
+ */
+function outlineContrast(entry: (typeof ROSTER)[number], breath: 0 | 1): number {
+  const s = FIGHTER_SPRITES[entry.fighter.id]!;
+  const stage = stageHex(entry.fighter.stageId);
+  const grid = drawn(renderToStaticMarkup(createElement(PixelFighter, { entry, silhouette: true })), s, breath);
+  let [sides, clear] = [0, 0];
+  for (let y = 0; y < s.h; y++) {
+    for (let x = 0; x < s.w; x++) {
+      if (grid[y * s.w + x] !== SILHOUETTE.fill) continue;
+      for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
+        if (X < 0 || Y < 0 || X >= s.w || Y >= s.h || grid[Y * s.w + X] === SILHOUETTE.fill) continue;
+        const next = grid[Y * s.w + X] ?? stage[(IN_STAGE_BOX.y0 + Y) * 320 + IN_STAGE_BOX.x0 + X]!;
+        sides++;
+        if (contrast(next, SILHOUETTE.fill) >= 3) clear++;
+      }
+    }
+  }
+  return clear / sides;
+}
+
+describe('a locked fighter', () => {
+  it('is drawn in black with a rim on the 15-bit grid, 3:1 or more against the black', () => {
+    for (const c of Object.values(SILHOUETTE)) {
+      for (const i of [1, 3, 5]) {
+        const v = parseInt(c.slice(i, i + 2), 16);
+        expect(v, c).toBe(Math.round((Math.round((v / 255) * 31) * 255) / 31));
+      }
+    }
+    expect(contrast(SILHOUETTE.rim, SILHOUETTE.fill)).toBeGreaterThanOrEqual(3);
+  });
+
+  // Black alone left Ji-woo's outline at 1.19:1 on Neon District, and Mei Lin, Tetsuya and
+  // Dmitri under 3:1 on theirs (review ART-6). With the rim, every side of the outline is
+  // clear on every fighter's stage.
+  it.each(ROSTER.map((e) => [e.fighter.id, e] as const))('%s reads on their own stage, in both breath frames', (_, entry) => {
+    for (const breath of [0, 1] as const) expect(outlineContrast(entry, breath), `breath ${breath}`).toBeGreaterThanOrEqual(0.95);
   });
 });

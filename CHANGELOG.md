@@ -61,6 +61,8 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - The NEW CHALLENGER card's walk-on, stage slide and banner stamp drew their pixel art between pixels, so each
   frame blurred. The fighter and the stage now move in whole pixels, and the banner is stamped at 3×, 2× and its
   own size with no half-faded frames.
+- Locked fighters' black silhouettes nearly vanished on the darker stages (Ji-woo on Neon District, Mei Lin in
+  the Harbour Loft). They now have a one-pixel grey rim, drawn as pixels.
 - With motion on, a fighter's lead arm blurred at every frame of the idle breath. The arm is now drawn twice, a
   pixel apart, and the two swap as the body's breath frames do.
 

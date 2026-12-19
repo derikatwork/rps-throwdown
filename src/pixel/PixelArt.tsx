@@ -7,7 +7,7 @@ import { LOCKED_LABEL, RIG, type ArmState } from '../fighters/rig';
 import { FIGHTER_SPRITES } from './data/fighters';
 import { HAND_ICONS } from './data/hands';
 import { STAGE_PIXELS } from './data/stages';
-import { ARM_FRAMES, DITHER_CELLS, imagePaths, type FighterSprites, type HandIcons, type PixelImage, type StagePixels } from './format';
+import { ARM_FRAMES, DITHER_CELLS, decode, imagePaths, type ArmFrame, type FighterSprites, type HandIcons, type PixelImage, type StagePixels } from './format';
 import './pixel.css';
 
 /** A stage pixel is 3 units of the 960×540 stage canvas. */
@@ -38,13 +38,72 @@ function Paths({ img, fill }: { img: PixelImage; fill: (c: number) => string }) 
 
 /* --------------------------------------------------------------- fighters */
 
+/**
+ * A locked fighter's look: solid black, with a one-pixel rim so the shape still reads on the
+ * darkest stages, where black alone nearly vanished (review ART-6: Ji-woo at 1.19:1). The rim
+ * is 5.96:1 against the black, on the 15-bit grid as the sprites' colours are.
+ */
+export const SILHOUETTE = Object.freeze({ fill: '#000000', rim: '#8c84a5' });
+
+/** An image's drawn pixels on a w×h grid, moved down by `dy`. */
+function maskOf(img: PixelImage, w: number, h: number, dy: number, into: Uint8Array) {
+  const px = decode(img);
+  for (let y = 0; y < img.h; y++) {
+    for (let x = 0; x < img.w; x++) {
+      const [X, Y] = [img.x + x, img.y + y + dy];
+      if (px[y * img.w + x]! >= 0 && X >= 0 && Y >= 0 && X < w && Y < h) into[Y * w + X] = 1;
+    }
+  }
+}
+
+const rimCache = new Map<string, string>();
+
+/**
+ * The silhouette's rim for one breath frame and arm frame: every pixel of the sprite's grid
+ * that touches the body or the arm, diagonals included, and isn't part of them. Path data in
+ * the arm copy's own coordinates, so `breath` 1 is drawn `breathDrop` higher, as its group
+ * is moved down by that much.
+ */
+function rimPath(id: string, sprites: FighterSprites, pose: HandPose, frame: ArmFrame, breath: 0 | 1): string {
+  const key = `${id}:${pose}:${frame}:${breath}`;
+  const cached = rimCache.get(key);
+  if (cached !== undefined) return cached;
+  const { w, h } = sprites;
+  const dy = breath * sprites.breathDrop;
+  const shape = new Uint8Array(w * h);
+  maskOf(sprites.body[breath], w, h, 0, shape);
+  maskOf(sprites.arm[frame][pose], w, h, dy, shape);
+  let d = '';
+  for (let y = 0; y < h; y++) {
+    let run = -1;
+    for (let x = 0; x <= w; x++) {
+      let rim = false;
+      if (x < w && !shape[y * w + x]) {
+        for (let j = -1; j <= 1 && !rim; j++) {
+          for (let i = -1; i <= 1 && !rim; i++) {
+            const [X, Y] = [x + i, y + j];
+            rim = X >= 0 && Y >= 0 && X < w && Y < h && shape[Y * w + X] === 1;
+          }
+        }
+      }
+      if (rim && run < 0) run = x;
+      if (!rim && run >= 0) {
+        d += `M${run} ${y - dy}h${x - run}v1h-${x - run}z`;
+        run = -1;
+      }
+    }
+  }
+  rimCache.set(key, d);
+  return d;
+}
+
 export type PixelFighterProps = Readonly<{
   entry: RosterEntry;
   pose?: HandPose;
   state?: ArmState;
   /** Which side of the screen. The right-hand fighter is mirrored to face left. */
   side?: 'left' | 'right';
-  /** Draw in solid black, as for locked fighters. A silhouette never announces its name. */
+  /** Draw in solid black with a rim, as for locked fighters. A silhouette never announces its name. */
   silhouette?: boolean;
   /** Accessible name. Omit when the fighter is decorative or named nearby. */
   label?: string;
@@ -58,7 +117,7 @@ export type PixelFighterProps = Readonly<{
  */
 export function PixelFighter({ entry, pose = 'fist', state = 'rest', side = 'left', silhouette = false, label, className }: PixelFighterProps) {
   const sprites = spritesFor(entry.fighter.id);
-  const fill = (c: number) => sprites.palette[c] as string;
+  const fill = silhouette ? () => SILHOUETTE.fill : (c: number) => sprites.palette[c] as string;
   const classes = ['fig', 'pfig', silhouette ? 'fig--silhouette' : '', className ?? ''].filter(Boolean).join(' ');
   const name = label && silhouette ? LOCKED_LABEL : label;
   const style = {
@@ -88,6 +147,7 @@ export function PixelFighter({ entry, pose = 'fist', state = 'rest', side = 'lef
           <g key={breath} className="pfig-arms" data-breath={breath} {...(breath ? { transform: `translate(0 ${sprites.breathDrop})` } : {})}>
             {ARM_FRAMES.map((frame) => (
               <g key={frame} className="pfig-arm" data-frame={frame}>
+                {silhouette ? <path className="pfig-rim" d={rimPath(entry.fighter.id, sprites, pose, frame, breath)} fill={SILHOUETTE.rim} /> : null}
                 <Paths img={sprites.arm[frame][pose]} fill={fill} />
               </g>
             ))}
