@@ -1,0 +1,73 @@
+timestamp,work_item,event,stage,severity,category,origin,count,note
+2026-12-18T00:00:00,WI-001,pr_submitted,gate3,,,,1,PR 9 (milestone 8) submitted before the shop's intake
+2026-12-18T21:44:49,WI-001,pr_decision,gate4,,denied,,5,review-1: items 2 3 4 7 8 failed
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,High,Tests,,1,RA-1 CI e2e red: progression spec needs Docker and the service key in the browser image
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,Low,Code quality,,1,RA-2 service-key helper discards the CLI's stderr
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,Medium,Security,,1,RA-3 no independent Security sign-off; red-team items left Plan/Accept and published
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,Medium,Process,,1,RA-4 no real Gate 3 evidence or sign-offs
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,Low,Documentation,,1,RA-5 no CHANGELOG entry
+2026-12-18T21:44:49,WI-001,denial_reason,gate4,Low,Process,,1,RA-6 commit not a Conventional Commit
+2026-12-18T21:44:49,WI-001,finding,review,High,ci-not-equivalent,2,1,RA-1 e2e job fails on the head commit
+2026-12-18T21:44:49,WI-001,finding,review,Low,swallowed-error,2,1,RA-2
+2026-12-18T21:44:49,WI-001,finding,review,Medium,missing-signoff,6,1,RA-3
+2026-12-18T21:44:49,WI-001,finding,review,Medium,missing-evidence,6,1,RA-4
+2026-12-18T21:44:49,WI-001,finding,review,Low,missing-docs,6,1,RA-5 CHANGELOG
+2026-12-18T21:44:49,WI-001,finding,review,Low,commit-format,2,1,RA-6
+2026-12-18T21:44:49,WI-001,finding,review,Low,repo-hygiene,pre-existing,1,RA-7 no CONTRIBUTING/CODE_OF_CONDUCT/SECURITY or templates
+2026-12-18T21:44:49,WI-001,finding,review,Low,repo-hygiene,pre-existing,1,RA-8 no formatter/linter/pre-commit (backlog BL-1)
+2026-12-18T21:44:49,WI-001,finding,review,Medium,secret-scanning,pre-existing,1,RA-9
+2026-12-18T21:44:49,WI-001,finding,review,Medium,repo-settings,pre-existing,1,RA-10 main unprotected (owner decision)
+2026-12-18T21:44:49,WI-001,finding,review,Low,repo-hygiene,pre-existing,1,RA-11 .gitignore lacks .shop/private/
+2026-12-18T21:44:49,WI-001,finding,review,Low,licensing,pre-existing,1,RA-12 no ASSETS.md; font OFL notice unrecorded
+2026-12-18T21:47:28,WI-001,finding,review,Medium,data-retention,1,1,DB-1 deletion leaves email in auth audit log and flow state
+2026-12-18T21:47:28,WI-001,finding,review,Low,missing-rollback,1,1,DB-2
+2026-12-18T21:47:28,WI-001,finding,review,Low,deadlock,2,1,DB-3 delete during deciding throw
+2026-12-18T21:47:28,WI-001,finding,review,Low,missing-test,2,1,DB-4 unhappy paths for handles and deletion
+2026-12-18T21:47:28,WI-001,finding,review,Low,deadlock,pre-existing,1,DB-5 play_start/play_throw lock order
+2026-12-18T21:47:28,WI-001,finding,review,Low,missing-runbook,pre-existing,1,DB-6 no backup/restore or earlier rollbacks
+2026-12-18T21:49:30,WI-001,first_pass,security,,,,4,round 1: High 1 Medium 1 Low 2 (2 pre-existing)
+2026-12-18T21:49:30,WI-001,finding,security,High,auth-bypass,1,1,SEC-1 details private
+2026-12-18T21:49:30,WI-001,finding,security,Medium,auth-config,pre-existing,1,SEC-2 details private
+2026-12-18T21:49:30,WI-001,finding,security,Low,rate-limit,1,1,SEC-3 details private
+2026-12-18T21:49:30,WI-001,finding,security,Low,security-headers,pre-existing,1,SEC-4 details private
+2026-12-19T02:49:52,WI-001,finding,review,Medium,state-bug,2,1,DEV-2 double activation on Continue skips an unlock card
+2026-12-19T02:49:52,WI-001,finding,review,Medium,missing-error-handling,2,1,DEV-3 account chunk load failure blanks the game
+2026-12-19T02:49:52,WI-001,finding,review,Medium,state-bug,2,1,DEV-4 browser Forward mid-match drops the match and hides Resume
+2026-12-19T02:49:52,WI-001,finding,review,Medium,stale-data,2,1,DEV-5 account record and select progress stale after a recorded match
+2026-12-19T02:49:52,WI-001,finding,review,Low,missing-test,2,1,DEV-6 no unit tests for account and password mappings
+2026-12-19T02:49:52,WI-001,finding,review,Low,wrong-message,2,1,DEV-7 changePassword length message for unrelated refusals
+2026-12-19T02:49:52,WI-001,finding,review,Low,wrong-message,2,1,DEV-8 raw error text shown to the player
+2026-12-19T02:49:52,WI-001,finding,review,Low,missing-error-handling,pre-existing,1,DEV-9 failed sign-out swallowed
+2026-12-19T02:49:52,WI-001,finding,review,Low,flaky-test,pre-existing,1,DEV-10 test handle collisions on a long-lived stack
+2026-12-19T02:50:00,WI-001,finding,review,Low,stale-docs,pre-existing,1,README said Node 20; Vitest needs 22.12 (found while fixing RA-2)
+2026-12-19T02:52:09,WI-001,first_pass,ux,,,,16,round 1: Medium 1 Low 15 (1 pre-existing); UX-7 duplicates DEV-8
+2026-12-19T02:52:09,WI-001,finding,ux,Medium,focus-management,2,1,UX-1 focus dropped after account form submits
+2026-12-19T02:52:09,WI-001,finding,ux,Low,contrast,1,1,UX-2 NEW CHALLENGER banner 4.42:1 on phones
+2026-12-19T02:52:09,WI-001,finding,ux,Low,visual-consistency,2,1,UX-3 synthesized bold in the pixel font
+2026-12-19T02:52:09,WI-001,finding,ux,Low,visual-consistency,2,1,UX-4 scrollbar flash during card slide-in
+2026-12-19T02:52:09,WI-001,finding,ux,Low,keyboard,2,1,UX-5 card keys: Tab inert; modifiers and F5 swallowed
+2026-12-19T02:52:09,WI-001,finding,ux,Low,responsive,2,1,UX-6 long handle breaks mid-word in the account heading
+2026-12-19T02:52:09,WI-001,finding,ux,Low,error-recovery,2,1,UX-8 profile error at /account has no Try again
+2026-12-19T02:52:09,WI-001,finding,ux,Low,error-identification,2,1,UX-9 silent disabled Delete; fields not marked invalid
+2026-12-19T02:52:09,WI-001,finding,ux,Low,reflow,2,1,UX-10 account page scrolls sideways at 320 px
+2026-12-19T02:52:09,WI-001,finding,ux,Low,page-title,2,1,UX-11 /account keeps the generic title
+2026-12-19T02:52:09,WI-001,finding,ux,Low,input-validation,2,1,UX-12 handle maxLength counts trimmed spaces
+2026-12-19T02:52:09,WI-001,finding,ux,Low,design-tokens,2,1,UX-13 danger-button colours outside tokens.css
+2026-12-19T02:52:09,WI-001,finding,ux,Low,copy,1,1,UX-14 inconsistent terms across select card and account
+2026-12-19T02:52:09,WI-001,finding,ux,Low,legibility,1,1,UX-15 lock condition progress and delete warning at 8 px
+2026-12-19T02:52:09,WI-001,finding,ux,Low,focus-management,pre-existing,1,UX-16 login drops focus after a failed sign-in
+2026-12-19T02:57:44,WI-001,first_pass,qa,,,,10,round 1: Medium 2 Low 8 (2 pre-existing); QA-1 QA-4 QA-5 QA-7 duplicate DEV-3 DEV-8 UX-8 UX-6
+2026-12-19T02:57:44,WI-001,finding,qa,Medium,missing-test,2,1,QA-2 four behaviours unguarded by tests (card key; Try again; taken; same password)
+2026-12-19T02:57:44,WI-001,finding,qa,Low,wrong-calculation,2,1,QA-3 win rate rounds to 100% with a loss and 0% with a win
+2026-12-19T02:57:44,WI-001,finding,qa,Low,lost-state,1,1,QA-6 reload during unlock cards loses unseen cards
+2026-12-19T02:57:44,WI-001,finding,qa,Low,stale-data,2,1,QA-8 delete form asks for the old handle after a rename elsewhere
+2026-12-19T02:57:44,WI-001,finding,qa,Low,ambiguous-requirement,pre-existing,1,QA-9 beat-every-other-fighter reading undocumented and untested for several fighters
+2026-12-19T02:57:44,WI-001,finding,qa,Low,missing-tooling,pre-existing,1,QA-10 no coverage provider
+2026-12-19T07:38:59,WI-001,first_pass,artist,,,,9,round 1: Medium 1 Low 8 (4 pre-existing); ART-4 ART-5 ART-9 duplicate UX-4 UX-13 RA-12; ART-10 is an enhancement (backlog)
+2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,2,1,ART-1 card motion lands off the pixel grid so sprite stage and banner blur
+2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,2,1,ART-2 pixel font sized off its 8-px steps and faux-bold in the card and account page
+2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,2,1,ART-3 name print shows a 1-px sliver of the next letter
+2026-12-19T07:38:59,WI-001,finding,artist,Low,accessibility,pre-existing,1,ART-6 locked silhouettes under 3:1 on four stages (Ji-woo 1.19:1)
+2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-7 StageBox draws stages and sprites at non-integer scales; phone roster drops pixels
+2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-8 idle-breath transform resamples the lead arm
+2026-12-19T07:41:05,WI-002,gate_passed,2,,,,1,design.md written: delete by emailed code; history guard; unseen-card queue; handle hold; rollbacks
