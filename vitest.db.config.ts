@@ -7,6 +7,7 @@ export default defineConfig({
     environment: 'node',
     include: ['db/**/*.test.ts'],
     globalSetup: ['db/setup.ts'],
+    setupFiles: ['db/cleanup.ts'],
     // Throws are rate-limited to one per 1.5 seconds, so a played match takes a while.
     testTimeout: 60_000,
     hookTimeout: 60_000,

@@ -185,6 +185,29 @@ describe('each unlock condition fires when it is met, and not before', () => {
     expect((await rest('stats?select=fighters_beaten', p.token)).body).toEqual([{ fighters_beaten: 7 }]);
   });
 
+  it('Ravi, for a player of several fighters: seven different opponents beaten, with any of them (review QA-9)', async () => {
+    // "Every other fighter" is counted over the player's whole record: each opponent
+    // beaten once, whoever they played. A player of two fighters can beat each with the
+    // other, so Ravi can unlock without Ravi ever being beaten. As built in milestone 7,
+    // and kept: README, "Unlocking the roster".
+    const p = await player('rei');
+    await steps(p, 'rei', [
+      ['nok', M.win, []],
+      ['jiwoo', M.win, []],
+      ['tetsuya', M.loss, []], // a loss now and then, so no streak unlocks Dmitri
+      ['ana', M.win, ['nok']], // three wins
+    ]);
+    await steps(p, 'nok', [['rei', M.win, ['jiwoo']]]); // Nok beats Rei: four fighters beaten
+    await steps(p, 'rei', [
+      ['tetsuya', M.loss, []],
+      ['meilin', M.win, ['ana']],
+      ['dmitri', M.win, []],
+      ['nok', M.loss, []],
+      ['tetsuya', M.win, ['ravi']], // the seventh different opponent; Ravi never played
+    ]);
+    expect((await rest('stats?select=fighters_beaten', p.token)).body).toEqual([{ fighters_beaten: 7 }]);
+  });
+
   it('never unlocks a fighter twice', async () => {
     const p = await player('rei');
     await steps(p, 'rei', [
