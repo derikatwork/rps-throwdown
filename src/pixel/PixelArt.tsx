@@ -56,45 +56,90 @@ function maskOf(img: PixelImage, w: number, h: number, dy: number, into: Uint8Ar
   }
 }
 
-const rimCache = new Map<string, string>();
+/** Gaps the figure closes round that are this small are seams, not shape: filled black. */
+const PINHOLE = 4;
+
+type Rim = Readonly<{ rim: string; fill: string }>;
+const rimCache = new Map<string, Rim>();
+
+/** Path data for the marked pixels, a run per row, moved up by `dy`. */
+function runsPath(marked: Uint8Array, w: number, h: number, dy: number): string {
+  let d = '';
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!marked[y * w + x]) continue;
+      const start = x;
+      while (x < w && marked[y * w + x]) x++;
+      d += `M${start} ${y - dy}h${x - start}v1h-${x - start}z`;
+    }
+  }
+  return d;
+}
 
 /**
  * The silhouette's rim for one breath frame and arm frame: every pixel of the sprite's grid
- * that touches the body or the arm, diagonals included, and isn't part of them. Path data in
- * the arm copy's own coordinates, so `breath` 1 is drawn `breathDrop` higher, as its group
- * is moved down by that much.
+ * off the body and the arm that touches them, diagonals included. A pinhole the figure
+ * closes round (a seam of up to PINHOLE pixels between an arm and the body) is filled black
+ * instead, so the rim doesn't dot the inside; a bigger gap is shape, and is rimmed (Mei
+ * Lin's arm). Path data in the arm copy's own coordinates, so `breath` 1 is drawn
+ * `breathDrop` higher, as its group is moved down by that much.
  */
-function rimPath(id: string, sprites: FighterSprites, pose: HandPose, frame: ArmFrame, breath: 0 | 1): string {
+function silhouetteRim(id: string, sprites: FighterSprites, pose: HandPose, frame: ArmFrame, breath: 0 | 1): Rim {
   const key = `${id}:${pose}:${frame}:${breath}`;
   const cached = rimCache.get(key);
-  if (cached !== undefined) return cached;
+  if (cached) return cached;
   const { w, h } = sprites;
   const dy = breath * sprites.breathDrop;
   const shape = new Uint8Array(w * h);
   maskOf(sprites.body[breath], w, h, 0, shape);
   maskOf(sprites.arm[frame][pose], w, h, dy, shape);
-  let d = '';
-  for (let y = 0; y < h; y++) {
-    let run = -1;
-    for (let x = 0; x <= w; x++) {
-      let rim = false;
-      if (x < w && !shape[y * w + x]) {
-        for (let j = -1; j <= 1 && !rim; j++) {
-          for (let i = -1; i <= 1 && !rim; i++) {
-            const [X, Y] = [x + i, y + j];
-            rim = X >= 0 && Y >= 0 && X < w && Y < h && shape[Y * w + X] === 1;
-          }
+  // Each gap off the figure, 4-connected: those that reach the grid's edge are outside.
+  const region = new Int32Array(w * h).fill(-1);
+  const pinhole = new Uint8Array(w * h);
+  for (let start = 0; start < w * h; start++) {
+    if (shape[start] || region[start]! >= 0) continue;
+    const members = [start];
+    region[start] = start;
+    let open = false;
+    for (let k = 0; k < members.length; k++) {
+      const i = members[k]!;
+      const [x, y] = [i % w, Math.floor(i / w)];
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) open = true;
+      for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
+        const j = Y * w + X;
+        if (X >= 0 && Y >= 0 && X < w && Y < h && !shape[j] && region[j]! < 0) {
+          region[j] = start;
+          members.push(j);
         }
       }
-      if (rim && run < 0) run = x;
-      if (!rim && run >= 0) {
-        d += `M${run} ${y - dy}h${x - run}v1h-${x - run}z`;
-        run = -1;
+    }
+    if (!open && members.length <= PINHOLE) for (const i of members) pinhole[i] = 1;
+  }
+  const rim = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (shape[i] || pinhole[i]) continue;
+      for (let j = -1; j <= 1 && !rim[i]; j++) {
+        for (let k = -1; k <= 1 && !rim[i]; k++) {
+          const [X, Y] = [x + k, y + j];
+          if (X >= 0 && Y >= 0 && X < w && Y < h && (shape[Y * w + X] || pinhole[Y * w + X])) rim[i] = 1;
+        }
       }
     }
   }
-  rimCache.set(key, d);
-  return d;
+  const out = { rim: runsPath(rim, w, h, dy), fill: runsPath(pinhole, w, h, dy) };
+  rimCache.set(key, out);
+  return out;
+}
+
+function SilhouetteRim({ rim, fill }: Rim) {
+  return (
+    <>
+      <path className="pfig-rim" d={rim} fill={SILHOUETTE.rim} />
+      {fill ? <path d={fill} fill={SILHOUETTE.fill} /> : null}
+    </>
+  );
 }
 
 export type PixelFighterProps = Readonly<{
@@ -147,7 +192,7 @@ export function PixelFighter({ entry, pose = 'fist', state = 'rest', side = 'lef
           <g key={breath} className="pfig-arms" data-breath={breath} {...(breath ? { transform: `translate(0 ${sprites.breathDrop})` } : {})}>
             {ARM_FRAMES.map((frame) => (
               <g key={frame} className="pfig-arm" data-frame={frame}>
-                {silhouette ? <path className="pfig-rim" d={rimPath(entry.fighter.id, sprites, pose, frame, breath)} fill={SILHOUETTE.rim} /> : null}
+                {silhouette ? <SilhouetteRim {...silhouetteRim(entry.fighter.id, sprites, pose, frame, breath)} /> : null}
                 <Paths img={sprites.arm[frame][pose]} fill={fill} />
               </g>
             ))}

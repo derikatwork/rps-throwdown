@@ -179,7 +179,7 @@ These are taken from the game itself with `npm run screenshots`. They are docume
   <tr>
     <td width="33%"><img src="docs/screenshots/signup.png" alt="The sign-up screen: Sign in and Create account tabs, then email, password and handle fields with their rules, and a Create account button."></td>
     <td width="33%"><img src="docs/screenshots/starter.png" alt="Pick your starter: Rei, Nok and Ji-woo on their home stages, with Nok chosen, a Start with Nok button, and a warning that the choice is permanent."></td>
-    <td width="33%"><img src="docs/screenshots/select-ranked.png" alt="Fighter select for a ranked player who started with Nok and has won four of six matches: Rei, Nok, Ji-woo and Mei Lin in colour. Ana, Dmitri, Tetsuya and Ravi are black silhouettes marked Locked, each with its condition and a progress bar: Win 5 matches, 4 of 5 wins; Win 3 matches in a row, 1 of 3 in a row; Land 5 finishers, 1 of 5 finishers; Beat every other fighter at least once, 4 of 7 fighters beaten."></td>
+    <td width="33%"><img src="docs/screenshots/select-ranked.png" alt="Fighter select for a ranked player who started with Nok and has won four of six matches: Rei, Nok, Ji-woo and Mei Lin in colour. Ana, Dmitri, Tetsuya and Ravi are black silhouettes with a thin grey rim, marked Locked, each with its condition and a progress bar: Win 5 matches, 4 of 5 wins; Win 3 matches in a row, 1 of 3 in a row; Land 5 finishers, 1 of 5 finishers; Beat every other fighter at least once, 4 of 7 fighters beaten."></td>
   </tr>
   <tr>
     <td align="center">Sign up</td>
@@ -191,7 +191,7 @@ These are taken from the game itself with `npm run screenshots`. They are docume
 <table>
   <tr>
     <td width="40%"><img src="docs/screenshots/new-challenger.png" alt="The NEW CHALLENGER card: a red banner reading New Challenger across the top of the Beach at Sundown stage, Ana standing on it with a fist raised, her name Ana Beatriz Vilar and Capoeira printed below, the line Now in fighter select, and a Continue button."></td>
-    <td width="60%"><img src="docs/screenshots/account.png" alt="The account page: the handle and member-since date beside Nok on the Rooftop Stadium; a record of 4 wins, 2 losses, 67% win rate, 1 perfect victory, 1 finisher landed, current streak 1, best streak 2; the roster with 4 of 8 unlocked and progress under the locked four; a table of matches played, won and perfect for each unlocked fighter; the six recent matches newest first, one tagged Perfect; and forms to change the handle and password, sign out, and delete the account."></td>
+    <td width="60%"><img src="docs/screenshots/account.png" alt="The account page: the handle and member-since date beside Nok on the Rooftop Stadium in a bone frame; a record of 4 wins, 2 losses, 67% win rate, 1 perfect win, 1 finisher landed, current streak 1, best streak 2; the roster with 4 of 8 unlocked and progress under the locked four; a table of matches played, won and perfect for each unlocked fighter; the six recent matches newest first, each naming the CPU's handle, one tagged Perfect; and forms to change the handle and password, sign out, and delete the account."></td>
   </tr>
   <tr>
     <td align="center">A match unlocked a fighter</td>
@@ -203,7 +203,7 @@ These are taken from the game itself with `npm run screenshots`. They are docume
 
 Every frame each fighter can show: ready, the three throws, and the win pose.
 
-<img src="docs/screenshots/lineup.png" alt="The eight fighters standing in a row, first in colour and then in solid black. Each black shape is different: a bun, a headband's tails, spiky hair, big curls, a long braid, a flat-top and beard, a sumo topknot over a heavy body, and a fist raised high.">
+<img src="docs/screenshots/lineup.png" alt="The eight fighters standing in a row, first in colour and then in black with a thin grey rim, as locked fighters are drawn. Each black shape is different: a bun, a headband's tails, spiky hair, big curls, a long braid, a flat-top and beard, a sumo topknot over a heavy body, and a fist raised high.">
 
 The roster in colour and in solid black, as locked fighters will stand on the select screen. No two share a shape.
 

@@ -7,6 +7,7 @@ import { chromium, devices } from '@playwright/test';
 import { createServer, loadEnv } from 'vite';
 // Node runs this TypeScript module directly (type stripping), so there is one copy of the key helper.
 import { serviceKey } from '../../db/support.ts';
+import { STACK } from '../../e2e/stack.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = (name) => join(root, 'docs', 'screenshots', name);
@@ -20,6 +21,30 @@ async function stackUp() {
   } catch {
     return false;
   }
+}
+
+/**
+ * Where the confirmation email sent to `email` lands, on this script's server. Email
+ * confirmations are on, as on a hosted project, so a new account has no session until its
+ * link is followed. The link redirects to an address the stack allows, not this server's
+ * port, so the script follows it and opens the address it redirects to here.
+ */
+async function confirmedUrl(email, base) {
+  let id;
+  for (let i = 0; i < 60 && !id; i++) {
+    const found = await fetch(`${STACK.mailUrl}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`).then((r) => r.json());
+    id = found.messages?.find((m) => /confirm/i.test(m.Subject))?.ID;
+    if (!id) await new Promise((r) => setTimeout(r, 250));
+  }
+  if (!id) throw new Error(`No confirmation email to ${email}`);
+  const mail = await fetch(`${STACK.mailUrl}/api/v1/message/${id}`).then((r) => r.json());
+  const link = /https?:\/\/[^\s"'<>]+\/auth\/v1\/verify\?[^\s"'<>]+/.exec(`${mail.Text ?? ''}\n${mail.HTML ?? ''}`)?.[0].replace(/&amp;/g, '&');
+  if (!link) throw new Error(`No link in the confirmation email to ${email}`);
+  const res = await fetch(link, { redirect: 'manual' });
+  const to = new URL(res.headers.get('location') ?? '');
+  const here = new URL(base);
+  [to.protocol, to.host] = [here.protocol, here.host];
+  return to.href;
 }
 
 const W = { player: 'strike', opponent: 'grapple', outcome: 'win' };
@@ -194,13 +219,17 @@ try {
       await page.evaluate(() => document.fonts.ready);
       await page.getByRole('navigation', { name: 'Account' }).getByRole('button', { name: 'Sign up' }).click();
       // A fresh account each run. Digits that never fold into letters keep the handle
-      // clear of the word list.
-      const digits = Array.from({ length: 4 }, () => '2689'[Math.floor(Math.random() * 4)]).join('');
-      await page.getByLabel('Email').fill(`player${digits}@example.com`);
+      // clear of the word list; six of them, so a rerun on the same stack doesn't meet an
+      // account from an earlier one.
+      const digits = Array.from({ length: 6 }, () => '2689'[Math.floor(Math.random() * 4)]).join('');
+      const email = `player${digits}@example.com`;
+      await page.getByLabel('Email').fill(email);
       await page.getByLabel('Password').fill('correct-horse-1');
       await page.getByLabel('Handle').fill(`Player_${digits}`);
       await page.screenshot({ path: out('signup.png') });
       await page.locator('form').getByRole('button', { name: 'Create account' }).click();
+      await page.getByRole('status').filter({ hasText: 'for a link to confirm your account' }).waitFor();
+      await page.goto(await confirmedUrl(email, page.url()));
       await page.getByRole('heading', { name: 'Pick your starter' }).waitFor();
       await page.getByRole('button', { name: /Nok Chaiyo/ }).click();
       await page.screenshot({ path: out('starter.png'), fullPage: true });

@@ -193,6 +193,31 @@ function drawn(html: string, s: FighterSprites, breath: 0 | 1): Array<string | n
   return grid;
 }
 
+/** The regions of a drawn grid that `wall` pixels close round (not reaching its edge), 4-connected. */
+function enclosed(grid: ReadonlyArray<string | null>, s: FighterSprites, wall: (v: string | null) => boolean): number[][] {
+  const seen = new Uint8Array(s.w * s.h);
+  const regions: number[][] = [];
+  for (let start = 0; start < grid.length; start++) {
+    if (wall(grid[start]!) || seen[start]) continue;
+    const members = [start];
+    seen[start] = 1;
+    let open = false;
+    for (let k = 0; k < members.length; k++) {
+      const [x, y] = [members[k]! % s.w, Math.floor(members[k]! / s.w)];
+      if (x === 0 || y === 0 || x === s.w - 1 || y === s.h - 1) open = true;
+      for (const [X, Y] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const) {
+        const j = Y * s.w + X;
+        if (X >= 0 && Y >= 0 && X < s.w && Y < s.h && !wall(grid[j]!) && !seen[j]) {
+          seen[j] = 1;
+          members.push(j);
+        }
+      }
+    }
+    if (!open) regions.push(members);
+  }
+  return regions;
+}
+
 /** Where a stage box stands a fighter on their stage, in stage pixels (screens.css, .stage-box-fighter). */
 const IN_STAGE_BOX = { x0: 129, y0: 68 };
 
@@ -230,6 +255,22 @@ describe('a locked fighter', () => {
       }
     }
     expect(contrast(SILHOUETTE.rim, SILHOUETTE.fill)).toBeGreaterThanOrEqual(3);
+  });
+
+  // A seam of a pixel or two between an arm and the body is filled black, not dotted with
+  // rim; a real gap, such as Mei Lin's arm against her body (14 and 8 pixels), stays open
+  // and is rimmed.
+  it.each(ROSTER.map((e) => [e.fighter.id, e] as const))('%s has no dots of rim inside the figure, and keeps its real gaps', (_, entry) => {
+    const s = FIGHTER_SPRITES[entry.fighter.id]!;
+    const locked = renderToStaticMarkup(createElement(PixelFighter, { entry, silhouette: true }));
+    const colour = renderToStaticMarkup(createElement(PixelFighter, { entry }));
+    for (const breath of [0, 1] as const) {
+      const grid = drawn(locked, s, breath);
+      for (const gap of enclosed(grid, s, (v) => v === SILHOUETTE.fill)) expect(gap.length, `breath ${breath}: a gap in the black`).toBeGreaterThan(4);
+      for (const gap of enclosed(drawn(colour, s, breath), s, (v) => v !== null)) {
+        if (gap.length > 4) expect(gap.filter((i) => grid[i] === SILHOUETTE.fill), `breath ${breath}: a ${gap.length}-pixel gap`).toEqual([]);
+      }
+    }
   });
 
   // Black alone left Ji-woo's outline at 1.19:1 on Neon District, and Mei Lin, Tetsuya and

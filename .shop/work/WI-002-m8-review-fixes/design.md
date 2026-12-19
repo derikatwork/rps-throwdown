@@ -101,7 +101,8 @@ The raw error goes to the console only (DEV-8).
 - **Breath (ART-8).** Two copies of the arm, the second translated one sprite pixel down by an SVG attribute,
   swapped with the body's frames by `visibility`.
 - **Locked silhouettes (ART-6, sprint 5c).** Black with a 1-sprite-pixel rim, `#8c84a5` (5.96:1 on black, 15-bit),
-  generated from the body and arm masks (8-neighbour dilation less the shape), per arm frame and breath copy. The
+  generated from the body and arm masks (8-neighbour dilation less the shape), per arm frame and breath copy.
+  Enclosed gaps of up to 4 pixels (seams) are filled black; bigger ones (Mei Lin's: 14 and 8) are rimmed. The
   rig's `filter: brightness(0)` is off for pixel sprites. `roster.test.ts`: ≥ 95% of each outline's sides at 3:1 on
   the fighter's own stage, as drawn in a stage box; without the rim all eight fail (Ji-woo 0.5%, Mei Lin 0.3%).
 - **Checks.** `e2e/pixels.ts` hides the stage behind pure green and counts colours that aren't the sprite's:

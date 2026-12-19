@@ -63,6 +63,8 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
   own size with no half-faded frames.
 - Locked fighters' black silhouettes nearly vanished on the darker stages (Ji-woo on Neon District, Mei Lin in
   the Harbour Loft). They now have a one-pixel grey rim, drawn as pixels.
+- `npm run screenshots` stopped at sign-up, which now waits for the email to be confirmed. It follows the
+  confirmation link from the stack's test mail server.
 - With motion on, a fighter's lead arm blurred at every frame of the idle breath. The arm is now drawn twice, a
   pixel apart, and the two swap as the body's breath frames do.
 
