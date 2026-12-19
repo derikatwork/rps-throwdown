@@ -144,7 +144,8 @@ export async function deleteAccount(backend: Backend, typedHandle: string): Prom
     if (error.message === 'sign_in_again') throw new CodeExpired('That code has expired. Send a new one.', 'code');
     throw requestFailed("Couldn't delete your account", error);
   }
-  // Signing out asks the server too, which answers that the user is gone (review DEV-11);
-  // auth-js clears the browser's copy of the session on that answer.
+  // With scope 'local', auth-js clears this browser's copy of the session first, then asks
+  // the server to revoke it. The server answers 403, as the user is gone, and auth-js takes
+  // that as signed out (milestone 8's Q5, review DEV-11).
   await backend.auth.signOut({ scope: 'local' });
 }

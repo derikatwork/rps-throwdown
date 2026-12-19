@@ -71,3 +71,6 @@ timestamp,work_item,event,stage,severity,category,origin,count,note
 2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-7 StageBox draws stages and sprites at non-integer scales; phone roster drops pixels
 2026-12-19T07:38:59,WI-001,finding,artist,Low,visual-defect,pre-existing,1,ART-8 idle-breath transform resamples the lead arm
 2026-12-19T07:41:05,WI-002,gate_pass,gate2,,,,0,design.md written: delete by emailed code; history guard; unseen-card queue; handle hold; rollbacks
+2026-12-19T07:39:00,WI-002,gate_pass,gate1,,,,0,"intake.md: scope, sprints and ACs from the owner's request (row logged late, in sprint 6)"
+2026-12-19T14:59:00,WI-002,finding,ux,Low,visual-consistency,pre-existing,1,BL-8 pixel font off its grid in the arena timer and callouts and in the rig lab (not touched by WI-001; backlog)
+2026-12-19T14:59:00,WI-002,finding,ux,Low,visual-defect,pre-existing,1,BL-9 the arena scales stage and sprites by a fractional --s (not touched by WI-001; backlog)

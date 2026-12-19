@@ -44,9 +44,13 @@ export function serviceKey(cwd?: string): string {
   return (serviceKeyCache = line.slice('SERVICE_ROLE_KEY='.length).replace(/^"|"$/g, ''));
 }
 
-/** Run SQL as the database owner, for set-up a player could never do (such as ageing a match). */
-export function sql(query: string): string {
-  return execFileSync('docker', ['exec', DB_CONTAINER, 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1', '-tAc', query], { encoding: 'utf8' }).trim();
+/**
+ * Run SQL as the database owner, for set-up a player could never do (such as ageing a match).
+ * As `supabase_admin`, the local stack's superuser, it can also change Supabase Auth's own
+ * tables, which belong to Auth's role and not the owner.
+ */
+export function sql(query: string, user: 'postgres' | 'supabase_admin' = 'postgres'): string {
+  return execFileSync('docker', ['exec', DB_CONTAINER, 'psql', '-U', user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-tAc', query], { encoding: 'utf8' }).trim();
 }
 
 /** As sql(), without waiting: for a transaction that holds a lock while a test acts. */

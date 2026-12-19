@@ -244,6 +244,30 @@ describe('deleting an account', () => {
     expect(message(await rpc('delete_account', { p_confirm: other.handle }, await codeSession(p)))).toBe('confirmation_mismatch');
     expect(Number(rowsOf(other))).toBeGreaterThan(0);
   });
+
+  it('deletes nothing if a later Supabase Auth renames a table it clears (review R4)', async () => {
+    const p = await player('rei');
+    const token = await codeSession(p);
+    const claims = JSON.stringify({ sub: p.id, session_id: sessionOf(token), role: 'authenticated' });
+    const before = rowsOf(p);
+    // The audit log is cleared last but one, after the handle hold and the flow state, so
+    // the call has already written before it fails. It runs as one transaction, as each
+    // call through the API does, so none of that stays. The rename is undone with it.
+    expect(() =>
+      sql(`begin;
+        alter table auth.audit_log_entries rename to audit_log_entries_gone;
+        select set_config('request.jwt.claims', '${claims}', true);
+        set local role authenticated;
+        select public.delete_account('${p.handle}');
+        commit;`, 'supabase_admin'),
+    ).toThrow(/relation "auth\.audit_log_entries" does not exist/);
+    expect(rowsOf(p)).toBe(before);
+    expect(sql(`select count(*) from private.released_handles where handle_key = lower('${p.handle}')`)).toBe('0');
+    expect(sql(`select to_regclass('auth.audit_log_entries') is not null`)).toBe('t');
+    // With Auth's tables as they are, the same session deletes the account.
+    expect((await rpc('delete_account', { p_confirm: p.handle }, token)).status).toBe(204);
+    expect(rowsOf(p)).toBe('0');
+  });
 });
 
 describe('Supabase Auth settings the account page relies on', () => {

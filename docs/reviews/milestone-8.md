@@ -11,7 +11,7 @@
 - The card measured at 360 × 740, 844 × 390, 667 × 375 and 1280 × 800. Screenshots of ranked select, the card and the account page.
 - Each new test that guards a fix was run against broken code first, to check that it fails. So were the unlock tests, against six broken unlock rules.
 
-Findings use the same marks as the earlier reviews: **Fix**, **Plan** or **Accept**.
+Each finding was first marked **Fix**, **Plan** or **Accept**, as in the earlier reviews. The team review that followed (below) adopted the shop's rule: a finding closes only as **fixed and retested**, or as **not a defect**, with evidence. The summary gives where each finding ended. The detail keeps the first reasoning, and its heading gives the outcome.
 
 **What held up:**
 - **"A fresh account owns exactly one fighter."** For each of the three starters, a database test checks that a new account owns its starter and nothing else, with a blank record. End to end, ranked select then shows the other seven as locked silhouettes.
@@ -33,54 +33,56 @@ Findings use the same marks as the earlier reviews: **Fix**, **Plan** or **Accep
 
 ## Summary
 
-| # | Finding | Area | Severity | Decision |
-|---|---|---|---|---|
-| Q1 | The handle to type was shown in capitals, but the confirmation is case-sensitive | QA: functional | Low | Fix |
-| Q2 | The card's name wrapped on a small phone, and the card overflowed a short landscape screen | QA: layout | Low | Fix |
-| Q3 | A visitor who opened `/account` without an account waited on "Loading" for ever | QA: functional | Low | Fix |
-| Q4 | The bundle passed the 760 kB warning | QA: performance | Info | Fix |
-| Q5 | Deleting an account logs a 403 in the console | QA: hygiene | Info | Accept |
-| Q6 | A static host must serve the game at `/account` | QA: deployment | Info | Plan for milestone 9 |
-| R1 | Anyone at a signed-in browser could delete the account for good | Red team: account destruction | Medium | Fix |
-| R2 | Anyone at a signed-in browser could change the password without knowing it | Red team: account takeover | Low | Fix |
-| R3 | Another site can frame the account page | Red team: clickjacking | Low | Plan for milestone 9 |
-| R4 | Deletion reads Supabase Auth's own tables, untried on a hosted project | Red team: deployment | Info | Plan for milestone 9 |
-| R5 | A handle someone gives up can be taken at once | Red team: impersonation | Info | Accept |
-| R6 | A session left open can still change the handle | Red team: integrity | Info | Accept |
+| # | Finding | Area | Severity | First mark | Closed as |
+|---|---|---|---|---|---|
+| Q1 | The handle to type was shown in capitals, but the confirmation is case-sensitive | QA: functional | Low | Fix | Fixed |
+| Q2 | The card's name wrapped on a small phone, and the card overflowed a short landscape screen | QA: layout | Low | Fix | Fixed |
+| Q3 | A visitor who opened `/account` without an account waited on "Loading" for ever | QA: functional | Low | Fix | Fixed |
+| Q4 | The bundle passed the 760 kB warning | QA: performance | Info | Fix | Fixed |
+| Q5 | Deleting an account logs a 403 in the console | QA: hygiene | Info | Accept | Not a defect |
+| Q6 | A static host must serve the game at `/account` | QA: deployment | Info | Plan for milestone 9 | Fixed in PR 10 |
+| R1 | Anyone at a signed-in browser could delete the account for good | Red team: account destruction | Medium | Fix | Fixed, then replaced in PR 10 |
+| R2 | Anyone at a signed-in browser could change the password without knowing it | Red team: account takeover | Low | Fix | Fixed, then extended in PR 10 |
+| R3 | Another site can frame the account page | Red team: clickjacking | Low | Plan for milestone 9 | Fixed in PR 10 |
+| R4 | Deletion reads Supabase Auth's own tables, untried on a hosted project | Red team: deployment | Info | Plan for milestone 9 | Not a defect: it fails safe, as a test now shows |
+| R5 | A handle someone gives up can be taken at once | Red team: impersonation | Info | Accept | Fixed in PR 10, reversed |
+| R6 | A session left open can still change the handle | Red team: integrity | Info | Accept | Fixed in PR 10, narrowed |
 
 ## QA
 
-### Q1. The handle to type was shown in capitals, but the confirmation is case-sensitive (Low, Fix)
+### Q1. The handle to type was shown in capitals, but the confirmation is case-sensitive (Low, fixed)
 
 The delete form asks the player to type their handle, and the server compares it exactly, case included: for the handle `E2e_2689`, typing `E2E_2689` is refused. But form labels are set in capitals, so the label read "TYPE E2E_2689 TO CONFIRM", and typing what it showed was refused. The account page's heading capitalised the handle the same way.
 
 The handle in the label now has its own style that keeps its case, as does the heading. The end-to-end test reads both as the browser draws them (`innerText`, which applies CSS capitals; Playwright's text checks otherwise read the underlying text, which never changed). With the two style rules taken out, the test fails on both projects.
 
-### Q2. The card's name wrapped on a small phone, and the card overflowed a short landscape screen (Low, Fix)
+### Q2. The card's name wrapped on a small phone, and the card overflowed a short landscape screen (Low, fixed)
 
 On a 360 px phone, "Ana Beatriz Vilar" broke over two lines, so the name typed out in two halves. On a phone held sideways, the stage, name, art, banner and **Continue** stacked taller than the screen, and **Continue** was below the fold.
 
 The name's size now follows the screen's width, on one line. On a screen under 520 px tall and at least 600 px wide, the stage sits beside the words. Measured with the longest name, the name is one line and the card fits without scrolling at 360 × 740, 844 × 390, 667 × 375 and 1280 × 800, with nothing wider than the screen.
 
-### Q3. A visitor who opened `/account` without an account waited on "Loading" for ever (Low, Fix)
+### Q3. A visitor who opened `/account` without an account waited on "Loading" for ever (Low, fixed)
 
 The account page needs a signed-in player. A guest who opened `/account` saw "Loading your account" with no way forward except the browser's Back button. So did a guest who came back to a bookmark, someone who had just deleted their account, and anyone on a build with accounts turned off. They are now sent to the title, which offers sign-in, and the address goes back to `/`. The deletion end-to-end test opens `/account` after the account is gone. With the redirect taken out, it fails on both projects.
 
-### Q4. The bundle passed the 760 kB warning (Info, Fix)
+### Q4. The bundle passed the 760 kB warning (Info, fixed)
 
 With the account page, the build reached 765 kB, past the 760 kB warning set in milestone 7. The account page is now loaded when it is first opened, as a 12.8 kB chunk (3.8 kB gzipped). The main bundle is 754.4 kB (205.4 kB gzipped). The Content-Security-Policy already allows the game's own scripts, and the end-to-end tests open the page under it.
 
-### Q5. Deleting an account logs a 403 in the console (Info, Accept)
+### Q5. Deleting an account logs a 403 in the console (Info, not a defect)
 
 After the account is deleted, the page signs out. Supabase's auth client still asks the server to end the session, which refuses with a 403 because the user no longer exists. The client clears the session anyway, so nothing is left behind, but the browser logs the refusal. The end-to-end test lists the console errors it expects, exactly: the wrong password it tries on purpose (400), this 403, and the deleted account's password at sign-in (400). Any other error would fail it.
 
-### Q6. A static host must serve the game at `/account` (Info, Plan for milestone 9)
+It is not a defect. The request is one Supabase's auth client makes on purpose, and it is built for this answer. Signing out of this browser only, as the page does, the client clears the browser's session first, then asks the server to revoke it. It treats a 403 as already signed out, since the user may no longer exist. No script error is raised and the player sees nothing. The end-to-end test checks that the browser holds no session afterwards. Avoiding the request would mean clearing the client's storage behind its back, which would skip the sign-out event the game listens for.
+
+### Q6. A static host must serve the game at `/account` (Info, first planned for milestone 9; fixed in PR 10)
 
 The account page has its own address so that it can be bookmarked, reloaded and left with the browser's Back button. That needs the host to serve `index.html` for `/account`, the usual single-page-app fallback. `npm run dev` and `vite preview` already do. The README's notes for a hosted project say so, and milestone 9 sets it up with the rest of the hosting.
 
 ## Red team
 
-### R1. Anyone at a signed-in browser could delete the account for good (Medium, Fix)
+### R1. Anyone at a signed-in browser could delete the account for good (Medium, fixed; replaced in PR 10)
 
 The spec asks for "a typed confirmation". As first built, the typed handle was all `delete_account()` asked for, and the page shows the handle. So anyone at a browser left signed in could delete the account in seconds: on a shared computer, say, or with a session token copied out of it. Unlike everything else on the page, that can't be undone.
 
@@ -90,7 +92,7 @@ Deletion now needs proof that the person there knows the password:
 
 A database test ages a session's sign-in to 11 minutes ago and checks that deletion is refused, before and after a refresh. A fresh sign-in with the password then deletes the account. With the check taken out of the function, that test fails.
 
-### R2. Anyone at a signed-in browser could change the password without knowing it (Low, Fix)
+### R2. Anyone at a signed-in browser could change the password without knowing it (Low, fixed; extended in PR 10)
 
 By default Supabase lets any signed-in session set a new password without the current one. Someone at a browser left signed in could set their own and sign in elsewhere with it. The owner could get back in with an email link and set another, but wouldn't know to.
 
@@ -98,28 +100,36 @@ The local stack now runs with Supabase's `require_current_password` on, and the 
 
 One exception is Supabase's own. A session that signed in with an email link can change the password without the current one, because whoever can open the link could also use it to reset the password. The form says the current password isn't needed in that case.
 
-### R3. Another site can frame the account page (Low, Plan for milestone 9)
+### R3. Another site can frame the account page (Low, first planned for milestone 9; fixed in PR 10)
 
 A page framed invisibly by another site can be clicked through by a visitor who thinks they are clicking something else. The account page now has controls worth attacking that way. Deletion is the dangerous one, and it needs the password typed in (R1), so clicks alone can't do it. A handle change needs a handle typed.
 
 The game's Content-Security-Policy is set in the page, where browsers ignore `frame-ancestors`. Milestone 2's review (R5) already planned `frame-ancestors 'none'` as an HTTP header in the hosting configuration at milestone 9.
 
-### R4. Deletion reads Supabase Auth's own tables, untried on a hosted project (Info, Plan for milestone 9)
+### R4. Deletion reads Supabase Auth's own tables, untried on a hosted project (Info, not a defect: it fails safe)
 
 `delete_account()` runs as the database owner. It deletes the user from `auth.users`, which removes their rows everywhere through the tables' foreign keys. It also reads `auth.sessions` and `auth.mfa_amr_claims` for R1's check. Supabase documents deleting from `auth.users` this way. The two tables it reads belong to Supabase Auth and could change in a later version. If either were removed or renamed, the function would stop with an error and delete nothing. The local stack allows all of this, and every test passes against it. No hosted project exists yet, so it is listed in the README's notes for a hosted project, to try with milestone 9's deploy.
 
-### R5. A handle someone gives up can be taken at once (Info, Accept)
+It is not a defect, because the failure is safe. A deletion runs as one transaction, so if Auth renamed or dropped a table it relies on, nothing would be deleted. The player would be told the account wasn't deleted, and could try again once it was put right. `db/account.test.ts` checks this: it renames Auth's audit log, which deletion clears after it has already written, and finds every row still there. The local stack's Auth comes with the Supabase CLI, pinned in `package.json`, so an upgrade arrives as a pull request that runs these tests. Trying deletion on the hosted project is part of milestone 9's deploy (backlog BL-6).
+
+### R5. A handle someone gives up can be taken at once (Info, first accepted; fixed in PR 10, reversed)
 
 When a player changes their handle, the old one is free straight away. Someone could take it and appear on the leaderboard under a name other players knew. Holding old handles back would keep names reserved for players who may never use them again. Handles are display names here, not identities: nothing in the game trusts a handle, and the leaderboard is the only place another player sees one. The database test checks that the old handle is free.
 
-### R6. A session left open can still change the handle (Info, Accept)
+### R6. A session left open can still change the handle (Info, first accepted; fixed in PR 10, narrowed)
 
 Changing the handle needs only the session, like playing a ranked match. Someone at a browser left signed in could rename the account, and the leaderboard would show the new name. The owner can change it back, and the blocked-word and format rules still apply. Asking for the password on every handle change would make an undoable change as hard as deleting the account, which can't be undone.
 
 ## Earlier follow-ups
 
 - **Milestone 7's Q5 (bundle size)** stays in hand: the main bundle is 754.4 kB, under the warning, with the account page split out (Q4).
-- Milestone 7's Q6 (deploying the play function to a hosted project) and the hosting headers from milestone 2's R5 remain planned for milestone 9, with R3, R4 and Q6 above. So do milestone 3's Q6 (leaving a match partway) and milestone 4's Q6 (bundle size) and R3 (a review of the depicted arts).
+- The hosting headers from milestone 2's R5 are fixed, with R3 above.
+- The earlier reviews' other planned items are now work items in the shop's backlog (`.shop/backlog.md`), each reported to the owner:
+  - milestone 7's Q6, deploying the play function to a hosted project, with R4's check (BL-6);
+  - milestone 3's Q6, leaving a match partway, and its R3, pausing when the tab is hidden (BL-10);
+  - milestone 4's Q6, the bundle's size (BL-11);
+  - milestone 4's R3, a review of the depicted arts by people who practise them (BL-12);
+  - milestone 2's Q6, running the end-to-end tests in Firefox and WebKit (BL-13), and its Q2, actions pinned to commit hashes (BL-2).
 
 ## After the team review (Dec 19, 2026)
 
@@ -135,7 +145,8 @@ decisions above:
 | Q6 | **Fixed.** `vercel.json` and `public/_redirects` serve the game at `/account`. `src/headers.test.ts` checks both against the app's routes. | With SEC-4, the host configs exist now. |
 | R5 | **Reversed.** An old handle is held for its owner for 30 days, and a deleted account's handle for nobody. | SEC-3: with a rename available at once, a handle could be handed to someone waiting for it. |
 | R6 | **Narrowed.** A real handle change can be made once a day. | SEC-3. Changing only the case is still allowed any time. |
-| R4 | **Still planned for milestone 9.** Deletion now also clears Auth's flow-state and audit-log rows (DB-1), so it relies on more of Auth's tables. `docs/database.md` is the recovery runbook. | The hosted project doesn't exist yet. |
+| R4 | **Not a defect.** Deletion now also clears Auth's flow-state and audit-log rows (DB-1), so it relies on more of Auth's tables. A test shows that it fails safe if one changes (R4 above). `docs/database.md` is the recovery runbook. | Trying it on the hosted project waits for milestone 9's deploy (BL-6). |
+| Q5 | **Not a defect.** Unchanged (Q5 above). | The refusal is expected and handled by Supabase's client. |
 
 "Account deletion removes everything" above still holds, now with Auth's own records of the account's sign-ins as
 well. The handle is no longer free again at once: it is held for nobody for 30 days.
