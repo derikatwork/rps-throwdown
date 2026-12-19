@@ -11,6 +11,7 @@ import { verifyCommitment } from '../src/game/commit';
 import type { Move } from '../src/game/types';
 import { fromConsole, linkIn, mailIds, needStack, newAccount, nextMail, pickStarter, playLive, profile, session, signUp } from './accounts';
 import { press, startMatch, watch } from './helpers';
+import { stageBoxProblems } from './pixels';
 import { OUTCOMES } from './outcomes';
 import { playOut, startSeeded } from './seeded';
 import { STACK } from './stack';
@@ -46,6 +47,13 @@ test.describe('accounts', () => {
     await signUp(page, info, account);
     await expect(page.getByText("This choice is permanent: you can't change it later.")).toBeVisible();
     await expect(page.locator('.starter-card')).toHaveCount(3);
+    // Each starter whole on their stage, down to 320 px (review ART-7).
+    const first = page.viewportSize()!;
+    for (const s of [first, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+      await page.setViewportSize(s);
+      expect(await stageBoxProblems(page.locator('main'), info), `${s.width}×${s.height}`).toEqual([]);
+    }
+    await page.setViewportSize(first);
     await pickStarter(page, info, 'Nok Chaiyo');
 
     // A fresh account owns exactly one fighter.

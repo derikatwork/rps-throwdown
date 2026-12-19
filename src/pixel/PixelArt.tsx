@@ -64,7 +64,6 @@ export function PixelFighter({ entry, pose = 'fist', state = 'rest', side = 'lef
   const style = {
     '--pump-ms': `${RIG.pump.ms}ms`,
     '--pump-count': RIG.pump.count,
-    '--breath-drop': `${sprites.breathDrop}px`,
     aspectRatio: `${sprites.w} / ${sprites.h}`,
   } as CSSProperties;
   return (
@@ -82,13 +81,18 @@ export function PixelFighter({ entry, pose = 'fist', state = 'rest', side = 'lef
         <g className="pfig-body" data-breath="1">
           <Paths img={sprites.body[1]} fill={fill} />
         </g>
-        <g className="pfig-arms">
-          {ARM_FRAMES.map((frame) => (
-            <g key={frame} className="pfig-arm" data-frame={frame}>
-              <Paths img={sprites.arm[frame][pose]} fill={fill} />
-            </g>
-          ))}
-        </g>
+        {/* The arm twice: as drawn, and a pixel lower for the second breath frame, placed
+            by a fixed SVG attribute and swapped with the body's frames. Moving one arm with
+            a CSS transform made the browser resample it between pixels (review ART-8). */}
+        {([0, 1] as const).map((breath) => (
+          <g key={breath} className="pfig-arms" data-breath={breath} {...(breath ? { transform: `translate(0 ${sprites.breathDrop})` } : {})}>
+            {ARM_FRAMES.map((frame) => (
+              <g key={frame} className="pfig-arm" data-frame={frame}>
+                <Paths img={sprites.arm[frame][pose]} fill={fill} />
+              </g>
+            ))}
+          </g>
+        ))}
       </svg>
     </div>
   );

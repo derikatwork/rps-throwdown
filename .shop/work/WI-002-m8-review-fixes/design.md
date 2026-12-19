@@ -90,6 +90,21 @@ The raw error goes to the console only (DEV-8).
   | Name on a fighter card | 12 px | 16 px |
   | Delete warning | 10 px, `--bone` (its own class, not a hint) | 10 px |
 
+## The pixel grid (sprint 5b)
+- **Stage boxes (ART-7).** `--sb-s = max(1px, round(100cqi / aspect / 162, 1px))`: whole px per stage pixel, at
+  least 1. The stage is 320×180 and the sprite 62×90 at that scale; the window is the box's width and height up to
+  the stage's size, and crops the stage, centred, with the fighter's feet kept in view. The card's, the starter's
+  and select's boxes are 4:3 or 16:10 by layout; the frame is a modifier (`stage-box--framed`).
+- **Card motion (ART-1).** The slide and walk animate `left` from a base `left: 0`, in `steps(6)` and `steps(8)`:
+  painted, not composited, so each frame lands on whole pixels. The banner's stamp is three font sizes, 3×, 2× and
+  1× its step, in `steps(1)`, with no part-opacity frames.
+- **Breath (ART-8).** Two copies of the arm, the second translated one sprite pixel down by an SVG attribute,
+  swapped with the body's frames by `visibility`.
+- **Checks.** `e2e/pixels.ts` hides the stage behind pure green and counts colours that aren't the sprite's:
+  every frame of the card's motion for all 8 fighters at 1280×900 and two each at 390×844 and 320×568; every stage
+  box on select, the result, the starter pick and the account page at three or four sizes; the arena's breath at
+  1280×720, where its scale is fractional (2.947). Each was shown to fail with the old CSS.
+
 ## Copy table (UX-14)
 | Concept | Words | Where |
 | --- | --- | --- |

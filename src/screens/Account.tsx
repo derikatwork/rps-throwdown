@@ -132,7 +132,7 @@ export function Account({ backend, profile, email, onBack, onPlay, onSignOut, on
         </div>
         {starter ? (
           <figure className="account-starter">
-            <StageBox entry={starter} className="account-starter-stage">
+            <StageBox entry={starter} className="account-starter-stage" framed>
               <PixelFighter entry={starter} state="win" label={`${starter.fighter.name}, your starter`} />
             </StageBox>
             <figcaption>

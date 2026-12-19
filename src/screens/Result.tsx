@@ -70,7 +70,7 @@ export function Result({ result, player, opponent, opponentHandle, onRematch, on
             </div>
           </aside>
         ) : null}
-        <StageBox entry={winner} className="result-stage">
+        <StageBox entry={winner} className="result-stage" framed>
           <PixelFighter entry={winner} state="win" label={`${winner.fighter.name} wins`} />
         </StageBox>
         <div className="result-actions">

@@ -4,27 +4,31 @@
 /* ------------------------------------------------------------ fighters */
 .pfig .fig-svg { aspect-ratio: auto; }
 
-/* Idle breath: two body frames, and the arm drops a pixel with the shoulders. */
-.pfig-body[data-breath='1'] { visibility: hidden; }
-.pfig-body[data-breath='0'] { animation: pfig-breath-out 1.8s steps(1, end) infinite; }
-.pfig-body[data-breath='1'] { animation: pfig-breath-in 1.8s steps(1, end) infinite; }
-.pfig-arms { animation: pfig-breath-arm 1.8s steps(1, end) infinite; }
+/* Idle breath: two body frames, and two copies of the arm, the second a pixel lower,
+   swapped together with visibility. Nothing on a sprite moves by a CSS transform, which
+   the browser would draw between pixels (review ART-8). */
+.pfig-body[data-breath='1'],
+.pfig-arms[data-breath='1'] { visibility: hidden; }
+.pfig-body[data-breath='0'],
+.pfig-arms[data-breath='0'] { animation: pfig-breath-out 1.8s steps(1, end) infinite; }
+.pfig-body[data-breath='1'],
+.pfig-arms[data-breath='1'] { animation: pfig-breath-in 1.8s steps(1, end) infinite; }
 @keyframes pfig-breath-out { 0% { visibility: visible; } 50% { visibility: hidden; } }
 @keyframes pfig-breath-in { 0% { visibility: hidden; } 50% { visibility: visible; } }
-@keyframes pfig-breath-arm { 0% { transform: none; } 50% { transform: translateY(var(--breath-drop, 1px)); } }
 
-/* The lead arm: one frame per state. Pumping cycles rest → mid → high → mid → rest. */
+/* The lead arm: one frame per state, shown as its copy is (inherit), so only one copy
+   is ever seen. Pumping cycles rest → mid → high → mid → rest. */
 .pfig-arm { visibility: hidden; }
 .pfig[data-state='rest'] .pfig-arm[data-frame='rest'],
 .pfig[data-state='pump'] .pfig-arm[data-frame='rest'],
 .pfig[data-state='throw'] .pfig-arm[data-frame='throw'],
-.pfig[data-state='win'] .pfig-arm[data-frame='win'] { visibility: visible; }
+.pfig[data-state='win'] .pfig-arm[data-frame='win'] { visibility: inherit; }
 .pfig[data-state='pump'] .pfig-arm[data-frame='rest'] { animation: pfig-pump-rest var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
 .pfig[data-state='pump'] .pfig-arm[data-frame='mid'] { animation: pfig-pump-mid var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
 .pfig[data-state='pump'] .pfig-arm[data-frame='high'] { animation: pfig-pump-high var(--pump-ms, 420ms) steps(1, end) var(--pump-count, 3); }
-@keyframes pfig-pump-rest { 0% { visibility: visible; } 18% { visibility: hidden; } 82% { visibility: visible; } }
-@keyframes pfig-pump-mid { 0% { visibility: hidden; } 18% { visibility: visible; } 34% { visibility: hidden; } 66% { visibility: visible; } 82% { visibility: hidden; } }
-@keyframes pfig-pump-high { 0% { visibility: hidden; } 34% { visibility: visible; } 66% { visibility: hidden; } }
+@keyframes pfig-pump-rest { 0% { visibility: inherit; } 18% { visibility: hidden; } 82% { visibility: inherit; } }
+@keyframes pfig-pump-mid { 0% { visibility: hidden; } 18% { visibility: inherit; } 34% { visibility: hidden; } 66% { visibility: inherit; } 82% { visibility: hidden; } }
+@keyframes pfig-pump-high { 0% { visibility: hidden; } 34% { visibility: inherit; } 66% { visibility: hidden; } }
 
 /* ----------------------------------------------------------- hand icons */
 .hand-icon { display: block; height: auto; }

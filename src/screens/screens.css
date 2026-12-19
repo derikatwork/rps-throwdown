@@ -40,25 +40,55 @@
   box-shadow: var(--drop);
 }
 
-/* A fighter on their home stage, standing on its ground line (stage row 153 of 180).
-   Sprites are 62×90 with their feet on row 85. */
+/* A fighter on their home stage, standing on its ground line, in whole pixels (review
+   ART-7). Stages are 320×180 with the ground on row 153; sprites are 62×90 with their
+   feet on row 85.
+
+   --sb-s is CSS pixels per pixel of art, the same for the stage and the sprite: a whole
+   number, never under 1, the nearest at which the fighter stands about 0.55 of the box's
+   height. The box (.stage-box, as wide as its slot, --aspect giving its shape) holds a
+   window that shows the stage at that scale: as big as the box, but never bigger than
+   the whole stage, so a box between two scales is a little shorter, or narrower, than its
+   shape. The stage sits in the window at whole pixels, centred where it can be and
+   moved up or down where it must be to keep the fighter in view. */
+@property --sb-s { syntax: '<length>'; inherits: true; initial-value: 1px; }
 .stage-box {
-  --s: max(calc(100cqw / 320), calc(100cqh / 180));
-  --ground: calc(50cqh + (460 / 3 - 90) * var(--s));
-  --fig-h: min(calc(100 * var(--s)), 80cqh, 120cqw);
+  --aspect: calc(16 / 10);
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.stage-box-window {
+  --frame: 0px;
+  --sb-s: max(1px, round(100cqi / var(--aspect) / 162, 1px));
   position: relative;
   display: block;
+  width: round(down, min(100cqi, 320 * var(--sb-s) + 2 * var(--frame)), 1px);
+  height: round(down, min(100cqi / var(--aspect), 180 * var(--sb-s) + 2 * var(--frame)), 1px);
+  margin-inline: auto;
   container-type: size;
   overflow: hidden;
   isolation: isolate;
 }
-.stage-box-art { position: absolute; inset: 0; }
+.stage-box--framed > .stage-box-window { --frame: var(--px); border: var(--frame) solid var(--bone); box-shadow: var(--drop); }
+/* The stage's top left corner, in the window (100cq is the window's inside). */
+.stage-box-art,
 .stage-box-fighter {
+  --sb-l: round(down, (100cqw - 320 * var(--sb-s)) / 2, 1px);
+  --sb-t: round(
+    down,
+    clamp(max(100cqh - 180 * var(--sb-s), -68 * var(--sb-s)), (100cqh - 180 * var(--sb-s)) / 2, min(0px, 100cqh - 158 * var(--sb-s))),
+    1px
+  );
   position: absolute;
-  left: 50%;
-  top: calc(var(--ground) - var(--fig-h) * 85 / 90);
-  height: var(--fig-h);
-  translate: -50% 0;
+}
+.stage-box-art { left: var(--sb-l); top: var(--sb-t); width: calc(320 * var(--sb-s)); height: calc(180 * var(--sb-s)); }
+/* Centred on the stage (column 129 of 320), feet on the ground: row 153 − 85 = 68. */
+.stage-box-fighter {
+  left: calc(var(--sb-l) + 129 * var(--sb-s));
+  top: calc(var(--sb-t) + 68 * var(--sb-s));
+  width: calc(62 * var(--sb-s));
+  height: calc(90 * var(--sb-s));
 }
 
 /* ------------------------------------------------------------------ title */
@@ -112,7 +142,7 @@
   overflow: hidden;
   cursor: pointer;
 }
-.fighter-card-stage { aspect-ratio: 4 / 3; }
+.fighter-card-stage { --aspect: calc(4 / 3); }
 .fighter-card-text { display: grid; align-content: start; gap: 6px; padding: 10px 10px 12px; font-family: var(--font-hud); font-size: 8px; line-height: 1.6; text-transform: uppercase; color: var(--bone-dim); }
 .fighter-card-text b {
   font-family: var(--font-display);
@@ -157,7 +187,7 @@
 /* From a finisher, the result screen fades in, in four steps. */
 .result[data-perfect] { animation: result-in 400ms steps(4, end); }
 @keyframes result-in { from { opacity: 0; } }
-.result-stage { width: min(100% - var(--px) * 2, 560px); aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
+.result-stage { width: min(100% - var(--px) * 2, 560px); }
 .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 
 @media (min-width: 700px) and (min-height: 520px) {
@@ -264,7 +294,7 @@
   overflow: hidden;
   cursor: pointer;
 }
-.starter-card-stage { aspect-ratio: 4 / 3; }
+.starter-card-stage { --aspect: calc(4 / 3); }
 .starter-card[aria-pressed='true'] { border-color: var(--signal); outline: var(--px) solid var(--signal); }
 .starter-card:focus-visible { outline: var(--px) solid var(--cool); outline-offset: calc(var(--px) * 2); }
 .starter-card[disabled] { cursor: default; }
@@ -349,23 +379,16 @@
   overflow: clip;
 }
 .challenger-count { color: var(--bone-dim); }
-.challenger-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  container-type: inline-size;
-  overflow: hidden;
-  border: var(--px) solid var(--bone);
-  box-shadow: var(--drop);
-  opacity: 0;
-}
+/* The slide and the walk-on move a box by its position, which the browser paints on the
+   pixel grid, never by a transform, which it would composite between pixels and blur
+   (review ART-1). The walk is 8 steps of 28 sprite pixels. */
+.challenger-stage { position: relative; left: 0; opacity: 0; } /* left: 0, not auto, so the steps run between two lengths */
 .challenger-stage[data-on] { opacity: 1; animation: challenger-slide 480ms steps(6, end); }
-@keyframes challenger-slide { from { translate: 110% 0; } }
-.challenger-stage-box { position: absolute; inset: 0; }
-.challenger-fighter { display: block; height: 100%; opacity: 0; }
+@keyframes challenger-slide { from { left: 110%; } }
+.challenger-fighter { position: relative; left: 0; display: block; height: 100%; opacity: 0; }
 .challenger-fighter .fig { height: 100%; }
 .challenger-fighter[data-on] { opacity: 1; animation: challenger-walk 640ms steps(8, end); }
-@keyframes challenger-walk { from { translate: -360% 0; } }
+@keyframes challenger-walk { from { left: calc(-224 * var(--sb-s)); } }
 .challenger-banner {
   position: absolute;
   top: 7%;
@@ -377,21 +400,28 @@
   /* The pixel font is drawn on an 8-pixel grid, so it is sized in whole steps: 16, 24 or
      32 px, the largest at which its 14 letters and a letter's margin (15 em) fit the stage
      (review ART-2). */
-  font-size: 16px;
-  font-size: clamp(16px, round(down, 100cqw / 15, 8px), 32px);
+  --banner: clamp(16px, round(down, 100cqw / 15, 8px), 32px);
+  font-size: var(--banner);
   line-height: 1;
   text-transform: uppercase;
   color: var(--signal-light); /* 5.46:1 on the band at every size (review UX-2) */
   text-shadow: var(--px) var(--px) 0 var(--black);
   background: var(--danger-shade);
   border-block: var(--px) solid var(--black);
+  /* One line, centred, running off both sides at the stamp's larger sizes. */
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
   opacity: 0;
 }
-.challenger-banner[data-on] { opacity: 1; animation: challenger-stamp 320ms steps(4, end); }
+/* The stamp: the banner cuts in at three times its size, then two, then one, each a
+   whole multiple of a step of the font, with no part-transparent frames (review ART-1). */
+@property --banner { syntax: '<length>'; inherits: false; initial-value: 16px; }
+.challenger-banner[data-on] { opacity: 1; animation: challenger-stamp 320ms steps(1, end); }
 @keyframes challenger-stamp {
-  from { scale: 2.2; opacity: 0; }
-  50% { opacity: 1; }
-  to { scale: 1; }
+  0% { font-size: calc(var(--banner) * 3); }
+  33.333% { font-size: calc(var(--banner) * 2); }
+  66.667% { font-size: var(--banner); }
 }
 /* The name is sized from this column, so it is measured as a container. */
 .challenger-who { display: grid; justify-items: center; gap: 10px; justify-self: stretch; container-type: inline-size; }
@@ -463,7 +493,7 @@
 .account-since { font-size: 10px; line-height: 1.8; color: var(--bone-dim); }
 .account-starter { display: grid; gap: 8px; width: 100%; font-size: 10px; color: var(--bone-dim); }
 .account-starter b { font-weight: 400; color: var(--signal); }
-.account-starter-stage { aspect-ratio: 16 / 10; border: var(--px) solid var(--bone); box-shadow: var(--drop); }
+
 .account-section { display: grid; gap: 12px; }
 .account-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; padding-bottom: 8px; border-bottom: var(--px) solid var(--ink-3); }
 .account-section-title { font-family: var(--font-display); font-weight: 400; font-size: 16px; line-height: 1.2; text-transform: uppercase; color: var(--signal); text-shadow: var(--text-drop); }

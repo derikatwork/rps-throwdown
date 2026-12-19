@@ -58,7 +58,8 @@ test.describe('the finisher in a match', () => {
     await expect(page.locator('.fx-finisher-letter').last()).toBeVisible({ timeout: 5000 });
     await expect(page.locator('.fx-finisher-name')).toHaveText('Thousand Fists');
     await expect.poll(() => page.locator('.arena-fighter--opponent').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
-    await expect(page.locator('.arena-fighter--player .pfig-arm[data-frame="win"]')).toBeVisible();
+    // The arm is drawn twice, once for each breath frame (review ART-8): one win arm shows.
+    await expect(page.locator('.arena-fighter--player .pfig-arm[data-frame="win"]').filter({ visible: true })).toHaveCount(1);
 
     // Then the result, which fades in, with PERFECT beside the score.
     const result = page.locator('main.result');

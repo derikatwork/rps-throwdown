@@ -11,6 +11,7 @@ import { asService, deleteCreated, serviceKey, signUp as createPlayer, sql } fro
 import { MOVE_NAME, type Move } from '../src/game/types';
 import { codeIn, linkIn, mailIds, needStack, newAccount, nextMail, pickStarter, session, signUp, type Account } from './accounts';
 import { offGridType, press, watch } from './helpers';
+import { bannerBlends, spriteBlends, stageBlends, stageBoxGrid, stageBoxProblems } from './pixels';
 import { STACK } from './stack';
 
 const card = (page: Page) => page.getByRole('dialog', { name: 'New challenger' });
@@ -217,7 +218,8 @@ test.describe('the NEW CHALLENGER card', () => {
     // A frame of the slide, held: the stage half way in from the right (review UX-4).
     const held = await card(page).evaluate((el) => {
       const stage = el.querySelector<HTMLElement>('.challenger-stage')!;
-      stage.style.translate = '55% 0';
+      stage.style.animation = 'none';
+      stage.style.left = '55%';
       return {
         sideways: el.scrollWidth - el.clientWidth,
         overflowX: getComputedStyle(el).overflowX,
@@ -225,6 +227,114 @@ test.describe('the NEW CHALLENGER card', () => {
       };
     });
     expect(held).toEqual({ sideways: 0, overflowX: 'hidden', card: 'clip' });
+  });
+
+  test('every frame of its motion is drawn on the pixel grid (review ART-1, ART-7, ART-8)', async ({ page }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Exact colours hold only at a whole device-pixel ratio');
+    test.setTimeout(240_000);
+    // The band's own colours: its text, its fill and the text's shadow.
+    const BAND = ['#ffe680', '#b3163a', '#07060b'];
+    const desk = { width: 1280, height: 900 };
+    const runs = [
+      ...SHORT_NAMES.map((who) => [who, desk] as const),
+      ...(['Rei', 'Ravi'] as const).map((who) => [who, { width: 390, height: 844 }] as const),
+      ...(['Ana', 'Tetsuya'] as const).map((who) => [who, { width: 320, height: 568 }] as const),
+    ];
+    for (const [who, s] of runs) {
+      const at = `${who} at ${size(s)}`;
+      await page.setViewportSize(s);
+      await page.goto('about:blank');
+      await page.clock.install();
+      await page.goto('/#lab');
+      // The clock stopped, so the beats move on only when the test moves it: taking the
+      // screenshots takes real time (review: the beats ran on under a loaded machine).
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+      // And every animation starts paused, so none plays out (and is gone) before it is held:
+      // CSS animations run on real time, not the page's clock.
+      await page.evaluate(() => {
+        const style = document.createElement('style');
+        style.id = 'held';
+        style.textContent = '*, *::before, *::after { animation-play-state: paused !important; }';
+        document.head.append(style);
+      });
+      await press(page.getByRole('group', { name: 'New challenger' }).getByRole('button', { name: who, exact: true }), info);
+      const open = card(page);
+      await expect(open).toBeVisible();
+      const window = open.locator('.stage-box-window');
+      expect(await stageBoxGrid(window), at).toEqual([]);
+      /** Moves the clock on until the card reaches a beat (the shortest is 320 ms). */
+      const reach = async (phase: string) => {
+        for (let i = 0; i < 100 && (await open.getAttribute('data-phase')) !== phase; i++) await page.clock.runFor(40);
+        await expect(open, at).toHaveAttribute('data-phase', phase);
+      };
+      /** Stops every animation in the card, and holds the named one at a moment. */
+      const hold = (name: string, ms: number) =>
+        open.evaluate(
+          (el, [name, ms]) => {
+            const all = el.getAnimations({ subtree: true });
+            for (const a of all) a.pause();
+            const held = all.find((a) => (a as CSSAnimation).animationName === name);
+            if (held) held.currentTime = ms;
+            return Boolean(held);
+          },
+          [name, ms] as const,
+        );
+      const blends: string[] = [];
+      const count = async (frame: string, r: Promise<{ stray: number; total: number }>) => {
+        const { stray, total } = await r;
+        if (stray > 0) blends.push(`${frame}: ${stray} of ${total}`);
+        return total;
+      };
+
+      // The stage slides in from the right in six frames (480 ms, steps(6)).
+      await reach('stage');
+      let seen = 0;
+      for (let k = 0; k < 6; k++) {
+        expect(await hold('challenger-slide', (k + 0.5) * 80), at).toBe(true);
+        seen += await count(`slide ${k}`, stageBlends(window));
+      }
+      expect(seen, `${at}: the stage is seen as it slides`).toBeGreaterThan(0);
+      // stageBlends hid the fighter; show it, and let the slide end.
+      await open.evaluate((el) => {
+        for (const f of el.querySelectorAll<HTMLElement>('.stage-box-fighter')) f.style.visibility = '';
+        el.getAnimations({ subtree: true }).find((a) => (a as CSSAnimation).animationName === 'challenger-slide')?.finish();
+      });
+
+      // The fighter walks on in eight frames (640 ms, steps(8)).
+      await reach('enter');
+      seen = 0;
+      for (let k = 0; k < 8; k++) {
+        expect(await hold('challenger-walk', (k + 0.5) * 80), at).toBe(true);
+        seen += await count(`walk ${k}`, spriteBlends(window));
+      }
+      expect(seen, `${at}: the fighter is seen as they walk on`).toBeGreaterThan(0);
+
+      // The banner is stamped at 3×, 2× and 1× its size (320 ms, three frames).
+      await reach('banner');
+      await open.evaluate((el) => {
+        for (const b of el.querySelectorAll<HTMLElement>('.challenger-banner')) b.style.visibility = '';
+      });
+      for (let k = 0; k < 3; k++) {
+        expect(await hold('challenger-stamp', (k + 0.5) * 106), at).toBe(true);
+        await count(`stamp ${k}`, bannerBlends(window, BAND));
+      }
+
+      // Finished: both breath frames, held, then the breath running.
+      await reach('done');
+      for (const ms of [0, 900]) {
+        expect(await hold('pfig-breath-out', ms), at).toBe(true);
+        await count(`breath at ${ms} ms`, spriteBlends(window));
+      }
+      await open.evaluate((el) => {
+        document.getElementById('held')?.remove();
+        el.getAnimations({ subtree: true }).forEach((a) => a.play());
+      });
+      for (let k = 0; k < 2; k++) {
+        await page.waitForTimeout(900); // one sample in each half of the 1.8 s breath
+        await count(`breathing ${k}`, spriteBlends(window));
+      }
+      expect(blends, `${at}: frames with blended pixels`).toEqual([]);
+    }
   });
 });
 
@@ -478,6 +588,8 @@ test.describe('progression and the account page', () => {
       });
       const body = s.width >= 700 && s.height >= 520 ? '12px' : '10px';
       expect(layout, size(s)).toEqual({ oneLine: true, sideways: 0, keyLines: [body, body], warning: '10px' });
+      // The starter and the roster, each fighter whole on their stage (review ART-7).
+      expect(await stageBoxProblems(page.locator('main'), info), size(s)).toEqual([]);
     }
     await page.setViewportSize(first);
 

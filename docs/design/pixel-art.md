@@ -30,7 +30,11 @@ A fighter is a body and a lead arm laid over it, just as the rig draws them:
 - **Body:** two frames for the idle breath. The second is squashed toward the feet so the shoulders drop exactly one pixel.
 - **Arm:** one frame per angle (rest 48°, mid 30°, high 12°, throw 0°, win −46°) for each hand pose. The rig's `hand()` draws the hand in every frame, so all fighters still share one hand, as the spec requires. The arm has its own outline except at the shoulder joint.
 
-The arena shows a frame per state, and CSS swaps frames in whole steps the way sprite animation did. The pump runs rest → mid → high → mid → rest three times. The idle breath swaps the two body frames and drops the arm a pixel with them. With reduced motion turned on, the fighters hold still.
+The arena shows a frame per state, and CSS swaps frames in whole steps the way sprite animation did. The pump runs rest → mid → high → mid → rest three times. The idle breath swaps the two body frames, and the arm with them: the arm is drawn twice, the second copy a pixel lower (a fixed SVG `translate`), and `visibility` shows one copy at a time. Nothing on a sprite moves by a CSS transform, because the browser draws an animated transform between screen pixels and blurs the sprite (review ART-8; `src/pixel/pixel.test.tsx` and `e2e/match.spec.ts` check it). With reduced motion turned on, the fighters hold still.
+
+### Stage boxes are drawn at whole scales
+
+`StageBox` (`src/screens/StageBox.tsx`) puts a fighter on their stage in select, the starter pick, the NEW CHALLENGER card, the result and the account page. Its scale `--sb-s` is a whole number of CSS pixels per stage pixel, never under 1, and the fighter's pixel is the stage's pixel. A box narrower than the stage at that scale crops it, centred, and keeps the fighter's feet in view, rather than shrinking it, so no pixel is dropped and the dithers stay crisp (review ART-7). The card's motion moves the stage and the fighter with `left` in `steps()`, which the browser paints on whole pixels, and stamps the banner at 3×, 2× and its own font size (review ART-1). `e2e/pixels.ts` checks this on screenshots: with the stage hidden behind pure green, a crisp sprite shows only its own colours. The arena still scales by the screen (backlog BL-9).
 
 Only the current hand pose is ever in the DOM, so the markup can't give a pick away before the throw. The end-to-end tests check this.
 

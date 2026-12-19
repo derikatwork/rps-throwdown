@@ -233,7 +233,7 @@ Each fighter is drawn as vector art on a shared rig, and each stage as a layered
 
 The specials and finishers don't go through the generator. They are drawn straight onto the sprite grid in code, in four tones of each fighter's colour, so an effect pixel is the same size as a fighter pixel.
 
-The game draws all of this as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
+The game draws all of this as SVG with hard edges, so the pixels stay sharp at any screen size. Animation moves in whole frames, the way sprite games did. Outside the arena, a fighter on their stage is drawn at a whole number of screen pixels per pixel, never smaller than the art itself. A narrow screen crops the stage instead of shrinking it. [docs/design/pixel-art.md](docs/design/pixel-art.md) explains the pipeline.
 
 ## Status
 
@@ -477,7 +477,7 @@ docs/screenshots/      the README screenshots (documentation only, not part of t
 .github/workflows/     CI: typecheck, unit tests and build; a secret scan; then a local Supabase stack, the database tests, the rollback and restore checks, and the end-to-end tests
 ```
 
-The build is about 754 kB of JavaScript (205 kB gzipped), plus the account page, a 13 kB chunk that loads when it is first opened. Most of the main bundle is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
+The build is about 759 kB of JavaScript (207 kB gzipped), plus the account page, a 16 kB chunk that loads when it is first opened. Most of the main bundle is the generated pixel art for eight fighters and eight stages, which the select screen shows all at once. The specials and finishers are drawn by code, and add about 17 kB and 22 kB. The Supabase auth and API clients add about 140 kB (35 kB gzipped): only those two, not the whole Supabase library. `vite.config.ts` sets the size warning at 760 kB, so a jump still warns.
 
 The font, Press Start 2P, is self-hosted through Fontsource, so the build makes no third-party requests. The built `index.html` carries a Content-Security-Policy that allows only the app's own scripts, styles and fonts, and connections only to itself and the Supabase project. The dev server leaves it out, because hot reloading needs inline scripts.
 

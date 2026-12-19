@@ -35,6 +35,10 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - The pixel font is set only in its documented steps and at weight 400 on the card, select, the account page, the
   result and the title, so it no longer blurs or smears. The text under a locked fighter and the delete warning are
   larger.
+- Every stage box (select, the starter pick, the NEW CHALLENGER card, the result and the account page) draws its
+  stage and fighter at a whole number of screen pixels per pixel, never under 1×, and crops the stage on a narrow
+  screen instead of shrinking it. The fighter's pixel is now the stage's pixel. Before, a phone dropped pixels from
+  the fighters in select, and the stages' dithers smeared.
 - CI runs the end-to-end tests on the runner, with only the browser in Playwright's image (`npm run e2e:ci` does
   the same locally). Node 22.18 or later is required.
 
@@ -54,6 +58,11 @@ Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: thei
 - The card's name print showed a sliver of the next letter.
 - A long handle broke mid-word in the account page's heading.
 - The account page scrolled sideways on a 320 px screen.
+- The NEW CHALLENGER card's walk-on, stage slide and banner stamp drew their pixel art between pixels, so each
+  frame blurred. The fighter and the stage now move in whole pixels, and the banner is stamped at 3×, 2× and its
+  own size with no half-faded frames.
+- With motion on, a fighter's lead arm blurred at every frame of the idle breath. The arm is now drawn twice, a
+  pixel apart, and the two swap as the body's breath frames do.
 
 ### Security
 - Deletion requires proof of the account's inbox, checked by the server.

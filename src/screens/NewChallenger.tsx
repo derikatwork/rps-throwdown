@@ -158,16 +158,22 @@ export function NewChallenger({ entry, count, onContinue, still: startStill }: P
             Unlocked {count.at} of {count.of}
           </p>
         ) : null}
-        <div className="challenger-stage" {...on('stage')}>
-          <StageBox entry={entry} className="challenger-stage-box">
-            <span className="challenger-fighter" {...on('enter')}>
-              <PixelFighter entry={entry} state={reached(phase, 'pose') ? 'win' : 'rest'} />
-            </span>
-          </StageBox>
-          <h2 id="challenger-title" className="challenger-banner" {...on('banner')}>
-            <span>New challenger</span>
-          </h2>
-        </div>
+        <StageBox
+          as="div"
+          entry={entry}
+          className="challenger-stage"
+          framed
+          {...on('stage')}
+          overlay={
+            <h2 id="challenger-title" className="challenger-banner" {...on('banner')}>
+              <span>New challenger</span>
+            </h2>
+          }
+        >
+          <span className="challenger-fighter" {...on('enter')}>
+            <PixelFighter entry={entry} state={reached(phase, 'pose') ? 'win' : 'rest'} />
+          </span>
+        </StageBox>
         <p id="challenger-who" className="challenger-who">
           <b className="challenger-name" {...on('name')}>
             <Letters text={f.name} />

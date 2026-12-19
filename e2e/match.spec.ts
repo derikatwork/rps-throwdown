@@ -6,8 +6,9 @@
 // finishers themselves, on matches that end 3–0, 3–1 and 3–2 every time). Most tests drive
 // a fake clock so a match takes seconds, not a minute; one plays at real speed to prove
 // the real timers line up.
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { offGridType, press, startMatch, watch } from './helpers';
+import { figureBlends, stageBoxProblems } from './pixels';
 
 const POSES = ['fist', 'palm', 'fingers'];
 
@@ -223,6 +224,66 @@ test.describe('a best-of-five', () => {
 // Milestone 4: the whole roster is on the select screen, each fighter on their own home
 // stage. Milestone 7: a guest plays the three starters; the other five are earned on an
 // account, so a guest sees them as black silhouettes, names hidden.
+test.describe('the pixel art', () => {
+  test('select and the result draw each fighter on their stage at a whole scale, unblended (review ART-7)', async ({ page, baseURL }, info) => {
+    const problems = await watch(page, baseURL!);
+    await page.clock.install();
+    await page.goto('/');
+    const sizes = [page.viewportSize()!, { width: 390, height: 844 }, { width: 320, height: 568 }];
+    const check = async (where: string, scope: Locator) => {
+      for (const s of sizes) {
+        await page.setViewportSize(s);
+        expect(await stageBoxProblems(scope, info), `${where} at ${s.width}×${s.height}`).toEqual([]);
+      }
+      await page.setViewportSize(sizes[0]!);
+    };
+    await press(page.getByRole('button', { name: 'Play' }), info);
+    await check('select', page.locator('main'));
+    await press(page.getByRole('button', { name: /Rei Tamura/ }), info);
+    await expect(page.locator('main.arena')).toBeVisible();
+    await playMatch(page, info, 'pointer', true);
+    await check('the result', page.locator('main.result'));
+    expect(problems).toEqual([]);
+  });
+
+  test('the fighters breathe in whole frames, with no pixel resampled (review ART-8)', async ({ page, baseURL }, info) => {
+    test.skip(info.project.name !== 'desktop', 'Exact colours hold only at a whole device-pixel ratio');
+    await watch(page, baseURL!);
+    await page.clock.install();
+    await page.goto('/');
+    await startMatch(page, info);
+    await expect(page.locator('main.arena')).toHaveAttribute('data-phase', 'picking');
+    // The pick timer stopped, so the fighters stay at rest while the screenshots are taken.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await expect(page.locator('main.arena')).toHaveAttribute('data-phase', 'picking');
+    // The arena draws a sprite pixel as a fraction of a screen pixel at this size (2.947
+    // at 1280×720), which is where an arm moved by a CSS transform was resampled (464
+    // blends on Rei). At a whole scale the same transform lands on whole pixels and this
+    // test could not fail, so it checks it is still testing that.
+    const scale = await page.locator('.arena-fighter--player .fig-svg').evaluate((el) => el.getBoundingClientRect().height / 90);
+    expect(Number.isInteger(scale), `sprite scale ${scale}`).toBe(false);
+    for (const [t, shown] of [[0, '0'], [900, '1']] as const) {
+      await page.evaluate((t) => {
+        for (const a of document.getAnimations()) {
+          a.pause();
+          if ((a as CSSAnimation).animationName?.startsWith('pfig-breath-')) a.currentTime = t;
+        }
+      }, t);
+      for (const side of ['player', 'opponent']) {
+        const fighter = page.locator(`.arena-fighter--${side}`);
+        // The breath frame on show, body and arm together.
+        const visible = await fighter.evaluate((el) =>
+          [...el.querySelectorAll('.pfig-body, .pfig-arms')].filter((g) => getComputedStyle(g).visibility === 'visible').map((g) => `${g.getAttribute('class')}:${g.getAttribute('data-breath')}`),
+        );
+        expect(visible, `${side} at ${t} ms`).toEqual([`pfig-body:${shown}`, `pfig-arms:${shown}`]);
+        const r = await figureBlends(fighter, page.locator('.arena-frame'), '.arena-world');
+        expect(r.total, `${side} at ${t} ms`).toBeGreaterThan(10_000);
+        expect(r.stray, `${side} at ${t} ms: blended pixels`).toBe(0);
+      }
+    }
+  });
+});
+
 test.describe('the roster', () => {
   const STARTERS = ['Rei Tamura', 'Nok Chaiyo', 'Ji-woo Han'];
   const EARNED = ['Ana Beatriz Vilar', 'Mei Lin Fok', 'Dmitri Volkov', 'Ozeki Tetsuya', 'Ravi Menon'];

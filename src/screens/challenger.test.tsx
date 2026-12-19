@@ -72,7 +72,7 @@ describe('NewChallenger', () => {
     const playing = html(false);
     expect(playing).toContain('data-phase="stage"');
     expect(playing.match(/data-on=""/g)).toHaveLength(1);
-    expect(playing).toMatch(/class="challenger-stage" data-on=""/);
+    expect(playing).toMatch(/class="stage-box stage-box--framed challenger-stage" data-on=""/);
     const still = html(true);
     expect(still).toContain('data-phase="done"');
     expect(still).toContain('data-still=""');

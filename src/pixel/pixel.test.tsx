@@ -142,6 +142,27 @@ describe('drawing it', () => {
     expect(new Set(all).size).toBe(1);
   });
 
+  it('breathes by swapping whole frames: two bodies and two arms, the second a pixel lower', () => {
+    const html = renderToStaticMarkup(<PixelFighter entry={rei} />);
+    const drop = FIGHTER_SPRITES[rei.fighter.id]!.breathDrop;
+    expect(Number.isInteger(drop) && drop > 0).toBe(true);
+    const groups = [...html.matchAll(/<g class="(pfig-body|pfig-arms)"([^>]*)>/g)].map((m) => `${m[1]}${m[2]}`);
+    expect(groups).toEqual([
+      'pfig-body data-breath="0"',
+      'pfig-body data-breath="1"',
+      'pfig-arms data-breath="0"',
+      `pfig-arms data-breath="1" transform="translate(0 ${drop})"`,
+    ]);
+    // Each arm copy carries every frame, in order.
+    const arms = html.split('<g class="pfig-arms"').slice(1);
+    for (const g of arms) expect([...g.matchAll(/class="pfig-arm" data-frame="([a-z]+)"/g)].map((m) => m[1])).toEqual([...ARM_FRAMES]);
+    // Nothing on the sprite moves by a CSS transform, which the browser draws between pixels.
+    const fighterRules = css.split(/\/\* -+ hand icons \*\//)[0]!;
+    expect(fighterRules).toContain('.pfig-arms');
+    expect(fighterRules).not.toMatch(/transform\s*:/);
+    expect(html).not.toContain('--breath-drop');
+  });
+
   it('hides a locked fighter’s name', () => {
     const html = renderToStaticMarkup(<PixelFighter entry={rei} silhouette label="Rei Tamura" />);
     expect(html).toContain('fig--silhouette');
