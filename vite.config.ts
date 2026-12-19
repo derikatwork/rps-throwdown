@@ -123,6 +123,15 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'node',
       include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,tsx}'],
+      // `npm run coverage` (review QA-10). The generated pixel data is left out: it is data,
+      // not code, and src/pixel/roster.test.ts checks it whole.
+      coverage: {
+        provider: 'v8',
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}', 'src/pixel/data/**', 'src/**/*.d.ts'],
+        reporter: ['text-summary', 'text'],
+        reportsDirectory: 'coverage',
+      },
     },
   };
 });

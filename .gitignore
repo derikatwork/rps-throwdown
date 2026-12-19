@@ -11,3 +11,4 @@ playwright-report/
 
 # Dev shop: red-team reports and threat-model details stay private until fixed
 .shop/private/
+coverage/

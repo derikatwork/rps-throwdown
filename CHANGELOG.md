@@ -1,0 +1,51 @@
+# Changelog
+
+Notable changes to Rock Paper Scissors Throwdown. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The game has no releases yet, so everything is under
+Unreleased, a milestone at a time. Milestones 1 to 7 came before this file: their reviews are in
+[docs/reviews](docs/reviews).
+
+## [Unreleased]
+
+### Added
+- Milestone 8, progression: unlocks worked out on the server after each match, locked fighters in select with
+  their condition and progress, and a NEW CHALLENGER card for each fighter a match unlocks.
+- Milestone 8, the account page at `/account`: record, roster, a record for each fighter, recent matches, and
+  settings to change the handle or password, sign out, or delete the account.
+- `docs/database.md`, the database runbook: changes, rollbacks, backups, restores, and what deletion can't undo.
+- A rollback for every migration, checked forward, back and forward again (`npm run test:rollback`), and a restore
+  drill (`npm run test:restore`). CI runs both.
+- Host configs for Vercel (`vercel.json`) and Netlify (`public/_headers`, `public/_redirects`).
+- Secret scanning with gitleaks in CI and in an optional pre-commit hook (`npm run secrets`, `npm run hooks`).
+- A coverage figure for the unit tests (`npm run coverage`).
+- CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, ASSETS, and templates for pull requests and issues.
+
+### Changed
+- Deleting an account takes a 6-digit code sent to the account's email, as well as the typed handle.
+- A handle can be changed once a day. The old one is held for its owner for 30 days, and a deleted account's
+  handle for nobody.
+- Changing the password asks a session older than a day to sign in again first, and the owner is emailed about
+  every change.
+- The local stack's Auth settings match a hosted project's: email confirmations on.
+- Cards a reload interrupted replay over the title. The result screen lists what a match unlocked.
+- Every failure on the account page and sign-in reads as a sentence, and focus goes to the field at fault.
+- CI runs the end-to-end tests on the runner, with only the browser in Playwright's image (`npm run e2e:ci` does
+  the same locally). Node 22.18 or later is required.
+
+### Fixed
+- A double click or tap on the NEW CHALLENGER card could skip a card, or press the result screen's button behind
+  it.
+- A failed load of the account page's code blanked the whole game. It now offers Try again.
+- Browser Forward or Back during a match could drop it.
+- The account page and select could show figures from before an expired match.
+- Win rate could show 100% with a loss, or 0% with a win.
+- A failed sign-out was reported as a success.
+- A match's deciding throw and the account's deletion at the same moment could deadlock. Both now lock the
+  profile first.
+- The built game now ships the pixel font's licence, as the licence requires.
+
+### Security
+- Deletion requires proof of the account's inbox, checked by the server.
+- Deletion also removes Supabase Auth's flow-state and audit-log rows for the account.
+- Every page is served with headers that stop other sites framing it.
+- `fighter_records` filters on the caller itself, not only through row-level security.
